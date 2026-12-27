@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <service android:name=".service.ReverseConnectionService" tools:node="remove" />
+
+        <service android:name=".skydive.SkydiveService" tools:node="remove" />
+        <service android:name=".skydive.SkydiveTile" tools:node="remove" />
+        <activity android:name=".skydive.SkydiveStartActivity" tools:node="remove" />
+        <activity-alias android:name=".skydive.SkydiveAssist" tools:node="remove" />
+        <activity android:name=".skydive.SkydiveSayActivity" tools:node="remove" />
+        <activity android:name=".skydive.SkydiveReturnActivity" tools:node="remove" />
+
+        <receiver android:name=".update.UpdateInstallReceiver" tools:node="remove" />
+        <receiver android:name=".update.UpdateRelaunchReceiver" tools:node="remove" />
+        <receiver android:name=".service.ReverseConnectionRestartReceiver" tools:node="remove" />
+        <receiver android:name=".taskprompt.TaskPromptNotificationActionReceiver" tools:node="remove" />
+
+        <receiver
+            android:name=".service.LocalOnlyRestartReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
