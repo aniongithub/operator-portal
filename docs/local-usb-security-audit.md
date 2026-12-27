@@ -1,0 +1,71 @@
+# Local USB Security Audit
+
+This document is the removal and hardening ledger for the `localUsb` build. The rule is to disable only external execution paths while preserving the local device-control contract. Each row records why a capability remains or is excluded and what proves the boundary.
+
+## Security contract
+
+- HTTP and WebSocket listen only on `127.0.0.1` and require the generated local bearer token for every request or handshake, including health checks.
+- Host access is through `adb forward`; the APK does not expose a Wi-Fi listener.
+- The exported ContentProvider accepts only the app UID, Android shell UID, or root UID.
+- Cloud authentication, cloud tasks, reverse WebSocket, ChatGPT/Skydive network signaling, self-update, and model/APK downloads are unavailable in `localUsb`.
+- Explicitly enabled local services, local configuration, local token, keyboard, triggers, and keep-awake state survive reboot or package replacement. Boot never starts a cloud connection or arbitrary task.
+- WebRTC, MediaProjection, microphone, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
+
+## Capability inventory
+
+| Capability / data flow | Classification | `localUsb` decision | Evidence / residual risk |
+|---|---|---|---|
+| Accessibility tree, screenshots, gestures, text and overlay | local-required | Preserve | Core operator contract; no external endpoint required. |
+| HTTP server (`SocketServer`) | local-required | Preserve and bind to loopback | Auth must cover `/ping` as well as control endpoints. |
+| WebSocket RPC/events (`PortalWebSocketServer`) | local-required | Preserve and bind to loopback | Handshake bearer/query token remains required. |
+| ContentProvider | local-required | Preserve exported provider | Runtime caller policy permits app, shell and root only; manifest export alone is not the authorization boundary. |
+| Unicode IME, package/activity/device state | local-required | Preserve | Local APIs and Android services only. |
+| Local triggers, alarm/SMS receivers and task history | local-optional | Preserve | Trigger actions must not launch cloud tasks in the hardened build. |
+| MediaProjection, WebRTC and microphone | local-optional | Preserve | Requested local streaming primitives; WebRTC itself is not removed. Any remote signaling path is separately disabled. |
+| SMS, contacts, phone, location and storage | local-optional | Preserve | Dangerous permissions remain ungranted until Android/user approval. SMS cloud relay is disabled separately. |
+| APK installation | local-optional | Preserve | Local operator capability. Portal self-update/download is a distinct external path and is disabled. |
+| Keep-awake and boot/package-replacement restoration | local-required | Preserve | Restoration is limited to previously enabled local services and local scheduling. |
+| Mobilerun device-code/API-key authentication | external/cloud | Disable | `DeviceCodeAuthClient`, session checking and sign-in UI contact external hosts. |
+| Reverse WebSocket and SMS cloud relay | external/cloud | Disable | `ReverseConnectionService`, restart receiver and reporter connect or publish externally. |
+| Cloud task launch, model list, polling and cancellation | external/cloud | Disable | `PortalCloudClient` and task-prompt UI target `cloud.mobilerun.ai`. Local history storage may remain. |
+| Skydive/ChatGPT assistant and OpenAI realtime signaling | external/cloud | Disable | Components, assistant alias and entry UI are removed from the hardened manifest/UI; local WebRTC remains. |
+| Portal self-update and release feed | update/download | Disable | Update receivers, feed URL, APK download/install flow and relaunch path are excluded. Local operator-driven APK install remains. |
+| Phonon model download | update/download | Disable | Download is reachable from Skydive voice initialization; Skydive entry components are excluded. Bundled/local media primitives remain. |
+| QR code library (`zxing`) | external-supporting | Retain initially | Used by cloud sign-in UI. It is inert once sign-in is unavailable; removing shared-source compile dependencies requires a larger source-set split and is not treated as proof of runtime isolation. |
+| OkHttp | mixed | Retain initially | Shared by external clients and potentially reusable local functionality. Runtime entry points and manifest components are the enforced boundary. |
+| MediaPipe audio | external-supporting | Retain initially | Used by Skydive voice; inert without Skydive components. It is not WebRTC and does not create network access by itself. |
+
+## Manifest inventory
+
+### Preserve
+
+- `MobilerunAccessibilityService`, `MobilerunNotificationListener`, `PortalService`, `LocalServerForegroundService`, `ScreenCaptureService`, `KeepAliveService`, `MobilerunKeyboardIME`.
+- Local UI, screen-capture and permission activities.
+- `MobilerunContentProvider` with runtime UID enforcement.
+- Local server notification action receiver, trigger alarm/boot/SMS receivers and SMS send-result receiver.
+- Permissions supporting the preserved local capabilities, including `INTERNET` because Android requires it for loopback sockets and WebRTC.
+
+### Exclude from `localUsb`
+
+- `ReverseConnectionService` and `ReverseConnectionRestartReceiver`.
+- `SkydiveService`, `SkydiveTile`, `SkydiveStartActivity`, `SkydiveAssist`, `SkydiveSayActivity`, and `SkydiveReturnActivity`.
+- `UpdateInstallReceiver` and `UpdateRelaunchReceiver`.
+- Cloud task notification actions and cloud-only task UI entry points where they would initiate network work.
+
+## External endpoint inventory
+
+Runtime endpoints found before hardening:
+
+- `wss://api.mobilerun.ai/v1/providers/personal/join` (reverse connection default).
+- `https://cloud.mobilerun.ai` (task and account APIs).
+- `https://api.openai.com/auth`, `https://auth.openai.com`, `https://chatgpt.com/realtime/sd` (Skydive/ChatGPT).
+- GitHub release `latest.json` (self-update).
+- Hugging Face Phonon model artifact (on-demand model download).
+
+Loopback callback/example URLs are local and remain allowed. Documentation, schema, font-license and source-attribution URLs are not runtime network flows.
+
+## Dependency and test policy
+
+A dependency is not deleted merely because one caller is excluded. Shared-source dependencies are retained unless the local build can compile and exercise the preserved feature set without them. The security checks instead verify the merged manifest, runtime build flags, loopback bind addresses, mandatory authentication, disabled external entry points, and absence of forbidden endpoint strings from the packaged hardened APK where practical.
+
+Every coherent hardening commit must pass its focused JVM tests. The final gate builds and lints `localUsb`, inspects the merged manifest/APK, records the APK SHA-256 and signing certificate, and runs an endpoint/component audit. Emulator-only reboot, upgrade, Wi-Fi reachability and outbound-traffic assertions remain explicit hardware/emulator conformance checks rather than being inferred from unit tests.
