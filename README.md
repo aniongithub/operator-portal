@@ -44,6 +44,15 @@ HTTP and WebSocket bind to device `127.0.0.1`, require the generated token for e
 
 The script runs the complete local USB JVM suite, lint, APK assembly, merged-manifest policy audit, SHA-256 generation, and signing-certificate verification. See [Local USB Security Audit](docs/local-usb-security-audit.md) for the capability ledger and residual emulator/device checks.
 
+Run the headless Android conformance suite locally with the optional Compose-backed devcontainer:
+
+```bash
+# Open .devcontainer/emulator/devcontainer.json, then run:
+./scripts/run_headless_conformance.sh
+```
+
+On ARM64 Linux this uses a privileged ARM64 Redroid runtime because Google's Linux Android Emulator is x86-only. GitHub Actions runs the same script against a real API 34 headless Android Emulator, including an actual reboot. Both paths capture the APK, screenshots, manifests, logs, source revision, network evidence, hash, and signing certificate under `build/headless-emulator`.
+
 ## 🚀 Usage
 
 ### ⚙️ Setup

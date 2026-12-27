@@ -68,4 +68,15 @@ Loopback callback/example URLs are local and remain allowed. Documentation, sche
 
 A dependency is not deleted merely because one caller is excluded. Shared-source dependencies are retained unless the local build can compile and exercise the preserved feature set without them. The security checks instead verify the merged manifest, runtime build flags, loopback bind addresses, mandatory authentication, disabled external entry points, and absence of forbidden endpoint strings from the packaged hardened APK where practical.
 
-Every coherent hardening commit must pass its focused JVM tests. The final gate builds and lints `localUsb`, inspects the merged manifest/APK, records the APK SHA-256 and signing certificate, and runs an endpoint/component audit. Emulator-only reboot, upgrade, Wi-Fi reachability and outbound-traffic assertions remain explicit hardware/emulator conformance checks rather than being inferred from unit tests.
+Every coherent hardening commit must pass its focused JVM tests. The final static gate builds and lints `localUsb`, inspects the merged manifest/APK, records the APK SHA-256 and signing certificate, and runs an endpoint/component audit.
+
+## Headless Android conformance
+
+`scripts/run_headless_conformance.sh` runs the same deterministic contract against:
+
+- The optional local `.devcontainer/emulator/devcontainer.json` Compose environment. On this ARM64 host it uses an ARM64 Redroid Android 14 runtime; package replacement is real, while boot delivery is simulated and the persisted service host is started explicitly because a shell-injected protected broadcast does not receive Android's boot foreground-service allow-list.
+- The `Headless Emulator Conformance` GitHub Actions job. It uses an API 34 AOSP ATD x86_64 Android Emulator with KVM and performs a real reboot.
+
+The suite covers install, instrumentation accessibility behavior, shell ContentProvider access, mandatory HTTP/WebSocket auth, `adb forward`, state, screenshot and semantic action calls, loopback-only listeners, package-replacement restoration, boot restoration, absence of non-loopback Portal sockets at rest, manifest policy, APK hash, signature, and source revision. Evidence and logs are retained under `build/headless-emulator` and uploaded by Actions.
+
+Real hardware remains required for USB authorization behavior, OEM background/battery policies, physical Wi-Fi interface reachability, telephony/SMS, real microphone/playback capture, MediaProjection consent/stream quality, and Pixel reboot/upgrade conformance. The headless suite does not claim those checks.
