@@ -5,7 +5,10 @@
     <application>
         <service android:name=".service.ReverseConnectionService" tools:node="remove" />
 
-        <service android:name=".skydive.SkydiveService" tools:node="remove" />
+        <service
+            android:name=".skydive.SkydiveService"
+            tools:ignore="NewApi"
+            tools:node="remove" />
         <service android:name=".skydive.SkydiveTile" tools:node="remove" />
         <activity android:name=".skydive.SkydiveStartActivity" tools:node="remove" />
         <activity-alias android:name=".skydive.SkydiveAssist" tools:node="remove" />

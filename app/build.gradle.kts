@@ -35,7 +35,6 @@ android {
         }
         create("localUsb") {
             dimension = "deployment"
-            versionNameSuffix = "-localUsb"
             buildConfigField("boolean", "LOCAL_ONLY", "true")
             buildConfigField("String", "UPDATE_FEED_URL", "\"\"")
         }
@@ -48,6 +47,10 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+    }
+
+    lint {
+        baseline = file("lint-baseline.xml")
     }
 
     signingConfigs {

@@ -23,14 +23,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build with Gradle
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Verify hardened local USB build
+        run: ./gradlew testLocalUsbDebugUnitTest lintLocalUsbDebug assembleLocalUsbDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: mobilerun-portal-pr-${{ github.event.pull_request.number }}
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/localUsb/debug/*.apk
           retention-days: 30
 
   comment-on-pr:

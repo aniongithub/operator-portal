@@ -1,10 +1,10 @@
 # Local API
 
-Mobilerun Portal exposes local control over HTTP, WebSocket, and ContentProvider. Use these when the device is on the same network or connected via ADB.
+Mobilerun Portal exposes local control over HTTP, WebSocket, and ContentProvider. The hardened `localUsb` flavor binds HTTP and WebSocket only to device loopback, so reach them through `adb forward`.
 
 ## Auth token
 
-Local HTTP and WebSocket access require a token (except `GET /ping`). You can copy it from the main screen or query it via ADB:
+Local HTTP and WebSocket access require a token for every request and handshake, including `GET /ping`. You can copy it from the main screen or query it via ADB:
 
 ```bash
 adb shell content query --uri content://com.mobilerun.portal/auth_token
@@ -26,8 +26,8 @@ Response example:
 | Screenshot | No direct endpoint | Yes | Yes | Yes when Accessibility is ready |
 | Deep-link discovery / resolution | Query | POST | Yes | Yes, including headless mode |
 | SMS (`sms/*`) | Query + `sms/send` insert | POST | Yes | Yes, including headless mode |
-| APK install | No | No | Yes | Yes |
-| WebRTC streaming + signaling | No | No | No | Yes |
+| APK install | No | No | Yes; `localUsb` accepts loopback URLs only | Yes in `upstream` |
+| WebRTC streaming + signaling | No | No | Yes in `localUsb` with no external ICE servers | Yes in `upstream` |
 | `files/*` | No | Yes on Android 11+ | Yes on Android 11+ | Yes on Android 11+ |
 
 Android 8-10 support is a compatibility tier. Core control, screenshots, install flows, and reverse streaming are supported where the transport exposes them. `files/*` remains disabled below Android 11 in the current build.

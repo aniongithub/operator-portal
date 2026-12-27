@@ -32,13 +32,25 @@ Mobilerun Portal is an Android accessibility service that provides real-time vis
 - APK install from URLs (including split APKs) with optional auto-accept
 - Notification event streaming with per-event toggles
 
+## Hardened local USB build
+
+The `localUsb` flavor is the security-hardened operator build. It preserves local accessibility, screenshots, actions, keyboard, storage, APK installation, SMS/phone/location primitives, triggers, MediaProjection, microphone, and WebRTC while disabling cloud authentication/tasks, reverse connections, Skydive/ChatGPT, self-update, and non-loopback downloads.
+
+HTTP and WebSocket bind to device `127.0.0.1`, require the generated token for every request, and are intended to be reached only through `adb forward`. Build and verify it inside the repository devcontainer:
+
+```bash
+./scripts/verify_local_usb.sh
+```
+
+The script runs the complete local USB JVM suite, lint, APK assembly, merged-manifest policy audit, SHA-256 generation, and signing-certificate verification. See [Local USB Security Audit](docs/local-usb-security-audit.md) for the capability ledger and residual emulator/device checks.
+
 ## 🚀 Usage
 
 ### ⚙️ Setup
 1. Install the app on your Android device
 2. Enable the accessibility service in Android Settings → Accessibility → Mobilerun Portal
 3. Grant overlay permission when prompted
-4. (Optional) Open **Settings** in the app to enable local servers or reverse connection
+4. (Optional) Open **Settings** in the app to enable local servers. Reverse connection exists only in the `upstream` flavor.
 
 ### 🔐 Auth Token (Local APIs)
 

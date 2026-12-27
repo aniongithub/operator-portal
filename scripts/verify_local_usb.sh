@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+./gradlew testLocalUsbDebugUnitTest lintLocalUsbDebug assembleLocalUsbDebug --no-daemon
+
+manifest="$(find app/build/intermediates/merged_manifest/localUsbDebug -name AndroidManifest.xml | head -n1)"
+apk="$(find app/build/outputs/apk/localUsb/debug -maxdepth 1 -name '*.apk' | head -n1)"
+
+if [[ -z "${manifest}" || -z "${apk}" ]]; then
+  echo "localUsb manifest or APK was not produced" >&2
+  exit 1
+fi
+
+python3 scripts/audit_local_usb.py "${manifest}" --apk "${apk}"
+sha256sum "${apk}"
+"${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "${apk}"
