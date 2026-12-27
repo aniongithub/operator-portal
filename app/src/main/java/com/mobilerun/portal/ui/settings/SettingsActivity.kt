@@ -20,6 +20,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.auth.DeviceCodeAuthClient
 import com.mobilerun.portal.R
 import com.mobilerun.portal.location.AndroidLocationSource
@@ -176,19 +177,37 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         configManager = ConfigManager.getInstance(this)
 
         setupToolbar()
-        setupCreditsSection()
         setupDevMode()
         setupServerSettings()
         setupWebSocketSettings()
-        setupReverseConnectionSettings()
         setupStreamSessionLimit()
         setupPermissions()
         setupLocation()
         setupLanguage()
         setupAutomation()
         setupEventFilters()
-        setupUpdateSection()
         setupResetButton()
+        if (BuildConfig.LOCAL_ONLY) {
+            applyLocalOnlyUi()
+        } else {
+            setupCreditsSection()
+            setupReverseConnectionSettings()
+            setupUpdateSection()
+        }
+    }
+
+    private fun applyLocalOnlyUi() {
+        binding.textCreditsSectionHeader.visibility = View.GONE
+        binding.cardCreditsSettings.visibility = View.GONE
+        binding.textReverseSectionHeader.visibility = View.GONE
+        binding.reverseEnabledRow.visibility = View.GONE
+        binding.layoutReverseUrl.visibility = View.GONE
+        binding.layoutReverseToken.visibility = View.GONE
+        binding.reconnectAfterRestartRow.visibility = View.GONE
+        binding.smsCloudSection.visibility = View.GONE
+        binding.textUpdateSectionHeader.visibility = View.GONE
+        binding.tvCurrentVersion.visibility = View.GONE
+        binding.btnCheckUpdates.visibility = View.GONE
     }
 
     private fun setupToolbar() {
@@ -202,10 +221,12 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         updatePermissionSwitches()
         renderLocation()
         syncServerSettingsFromConfig()
-        refreshCreditsBalance()
-        refreshCurrentVersion()
-        consumePendingUpdateInstallResult()
-        syncUpdateButtonForActiveInstall()
+        if (!BuildConfig.LOCAL_ONLY) {
+            refreshCreditsBalance()
+            refreshCurrentVersion()
+            consumePendingUpdateInstallResult()
+            syncUpdateButtonForActiveInstall()
+        }
     }
 
     private fun setupCreditsSection() {
@@ -219,15 +240,17 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         super.onStart()
         configManager.addListener(this)
         syncServerSettingsFromConfig()
-        registerUpdateReceivers()
+        if (!BuildConfig.LOCAL_ONLY) registerUpdateReceivers()
     }
 
     override fun onStop() {
         super.onStop()
         configManager.removeListener(this)
         commitStreamSessionLimitInput(showError = false)
-        persistReverseConnectionInputs()
-        unregisterUpdateReceivers()
+        if (!BuildConfig.LOCAL_ONLY) {
+            persistReverseConnectionInputs()
+            unregisterUpdateReceivers()
+        }
     }
 
     private fun setupDevMode() {

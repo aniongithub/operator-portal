@@ -25,7 +25,9 @@ class PortalApplication : Application() {
         super.onCreate()
         val configManager = ConfigManager.getInstance(this)
         configManager.onSmsReset = { SmsStore.getInstance(this).resetKeepingRecentAsync() }
-        if (!BuildConfig.LOCAL_ONLY) {
+        if (BuildConfig.LOCAL_ONLY) {
+            configManager.clearExternalStateForLocalOnly()
+        } else {
             configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
             SmsBridgeReporter.install(this)
             val http402Snapshot = configManager.reverseJoinHttp402Snapshot()

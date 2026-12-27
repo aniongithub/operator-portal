@@ -1,5 +1,6 @@
 package com.mobilerun.portal.ui
 
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.config.ConfigManager
 import com.mobilerun.portal.service.MobilerunAccessibilityService
 import com.mobilerun.portal.service.performExplicitReverseConnectionDisconnect
@@ -333,10 +334,15 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         syncUIWithAccessibilityService()
         updateSocketServerStatus()
         setupAccessibilityStateObserver()
-        setupConnectionStateObserver()
-        updateProductionModeUI()
-        refreshTaskPromptUi()
-        refreshCreditsBalance()
+        if (BuildConfig.LOCAL_ONLY) {
+            ConfigManager.getInstance(this).productionMode = false
+            applyLocalOnlyUi()
+        } else {
+            setupConnectionStateObserver()
+            updateProductionModeUI()
+            refreshTaskPromptUi()
+            refreshCreditsBalance()
+        }
     }
 
     override fun onDestroy() {
@@ -349,10 +355,12 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
     override fun onStart() {
         super.onStart()
-        deviceSignIn.resume()
-        registerInstallResultReceiver()
-        registerSignatureConflictReceiver()
-        registerTaskPromptStateReceiver()
+        if (!BuildConfig.LOCAL_ONLY) {
+            deviceSignIn.resume()
+            registerInstallResultReceiver()
+            registerSignatureConflictReceiver()
+            registerTaskPromptStateReceiver()
+        }
     }
 
     override fun onResume() {
@@ -362,17 +370,21 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         updateStatusIndicators()
         syncUIWithAccessibilityService()
         updateSocketServerStatus()
-        updateProductionModeUI()
-        // Settings can change the saved credentials without a state change.
-        if (binding.layoutDisconnected.visibility == View.VISIBLE) {
-            renderDisconnectedCard(currentConnectionState)
+        if (BuildConfig.LOCAL_ONLY) {
+            applyLocalOnlyUi()
+        } else {
+            updateProductionModeUI()
+            // Settings can change the saved credentials without a state change.
+            if (binding.layoutDisconnected.visibility == View.VISIBLE) {
+                renderDisconnectedCard(currentConnectionState)
+            }
+            refreshTaskPromptUi()
+            refreshCreditsBalance()
+            skydiveCard.render()
+            syncTaskPromptPolling(immediate = true)
+            consumePendingUpdateInstallResult()
+            checkForUpdates()
         }
-        refreshTaskPromptUi()
-        refreshCreditsBalance()
-        skydiveCard.render()
-        syncTaskPromptPolling(immediate = true)
-        consumePendingUpdateInstallResult()
-        checkForUpdates()
     }
 
     override fun onStop() {
@@ -391,6 +403,24 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         if (hasFocus) {
             updateKeyboardWarningBanner()
         }
+    }
+
+    private fun applyLocalOnlyUi() {
+        binding.layoutStandardUi.visibility = View.VISIBLE
+        binding.layoutProductionMode.visibility = View.GONE
+        binding.updateBanner.visibility = View.GONE
+        binding.updateBannerProduction.visibility = View.GONE
+        binding.cardCreditsStandard.visibility = View.GONE
+        binding.cardCreditsProduction.visibility = View.GONE
+        binding.skydiveContainerStandard.visibility = View.GONE
+        binding.skydiveContainerProduction.visibility = View.GONE
+        binding.taskPromptContainerStandard.visibility = View.GONE
+        binding.taskPromptContainerProduction.visibility = View.GONE
+        binding.btnConnectCloud.visibility = View.GONE
+        binding.layoutDisconnected.visibility = View.GONE
+        binding.layoutConnecting.visibility = View.GONE
+        binding.layoutConnected.visibility = View.GONE
+        binding.layoutError.visibility = View.GONE
     }
 
     private fun updateProductionModeUI() {
