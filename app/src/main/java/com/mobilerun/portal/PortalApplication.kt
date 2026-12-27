@@ -24,14 +24,16 @@ class PortalApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val configManager = ConfigManager.getInstance(this)
-        configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
         configManager.onSmsReset = { SmsStore.getInstance(this).resetKeepingRecentAsync() }
-        SmsBridgeReporter.install(this)
-        val http402Snapshot = configManager.reverseJoinHttp402Snapshot()
-        http402BlockedPresentationState(
-            blocked = http402Snapshot.blocked,
-            explicitlyDisconnected = http402Snapshot.explicitlyDisconnected,
-        )?.let(ConnectionStateManager::setState)
+        if (!BuildConfig.LOCAL_ONLY) {
+            configManager.onCloudSessionDropped = { token -> DeviceCodeAuthClient().signOut(token) }
+            SmsBridgeReporter.install(this)
+            val http402Snapshot = configManager.reverseJoinHttp402Snapshot()
+            http402BlockedPresentationState(
+                blocked = http402Snapshot.blocked,
+                explicitlyDisconnected = http402Snapshot.explicitlyDisconnected,
+            )?.let(ConnectionStateManager::setState)
+        }
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(

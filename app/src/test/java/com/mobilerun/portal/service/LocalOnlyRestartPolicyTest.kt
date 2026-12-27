@@ -8,7 +8,7 @@ class LocalOnlyRestartPolicyTest {
     @Test
     fun `restores an explicitly enabled local server in no a11y mode`() {
         assertTrue(
-            shouldRestoreLocalServer(
+            LocalOnlyCapabilityPolicy.shouldRestoreLocalServer(
                 noA11yMode = true,
                 socketServerEnabled = true,
                 websocketEnabled = false,
@@ -19,7 +19,7 @@ class LocalOnlyRestartPolicyTest {
     @Test
     fun `does not start a service when accessibility owns local servers`() {
         assertFalse(
-            shouldRestoreLocalServer(
+            LocalOnlyCapabilityPolicy.shouldRestoreLocalServer(
                 noA11yMode = false,
                 socketServerEnabled = true,
                 websocketEnabled = true,
@@ -30,7 +30,7 @@ class LocalOnlyRestartPolicyTest {
     @Test
     fun `does not start a service when local servers are disabled`() {
         assertFalse(
-            shouldRestoreLocalServer(
+            LocalOnlyCapabilityPolicy.shouldRestoreLocalServer(
                 noA11yMode = true,
                 socketServerEnabled = false,
                 websocketEnabled = false,

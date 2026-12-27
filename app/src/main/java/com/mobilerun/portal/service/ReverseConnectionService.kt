@@ -20,6 +20,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.R
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
@@ -211,6 +212,11 @@ class ReverseConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (BuildConfig.LOCAL_ONLY) {
+            Log.w(TAG, "Reverse connection rejected by local USB security profile")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         Log.d(
             TAG,
             "onStartCommand: intent=$intent, action=${intent?.action}, flags=$flags, startId=$startId"

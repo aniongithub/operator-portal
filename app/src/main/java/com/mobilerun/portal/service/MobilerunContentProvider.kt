@@ -15,6 +15,7 @@ import android.os.Build
 import android.util.Base64
 import android.util.Log
 import androidx.core.net.toUri
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.config.CloudTokenNormalizer
@@ -804,6 +805,12 @@ class MobilerunContentProvider : ContentProvider() {
 
         try {
             val match = uriMatcher.match(uri)
+            if (BuildConfig.LOCAL_ONLY && LocalOnlyCapabilityPolicy.isExternalProviderPath(uri.path.orEmpty())) {
+                cursor.addRow(
+                    arrayOf(ApiResponse.Error("External cloud controls are unavailable in the local USB build").toJson()),
+                )
+                return cursor
+            }
             val response = when (match) {
                 VERSION -> ApiResponse.Success(getAppVersion())
                 AUTH_TOKEN -> ApiResponse.Text(configManager.authToken)
@@ -960,6 +967,11 @@ class MobilerunContentProvider : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         enforceAuthorizedCaller()
         val match = uriMatcher.match(uri)
+        if (BuildConfig.LOCAL_ONLY && LocalOnlyCapabilityPolicy.isExternalProviderPath(uri.path.orEmpty())) {
+            return responseToResultUri(
+                ApiResponse.Error("External cloud controls are unavailable in the local USB build"),
+            )
+        }
         val triggerResult = handleTriggerInsert(uri, values)
         if (triggerResult != null) {
             return mutationResultUri(triggerResult)

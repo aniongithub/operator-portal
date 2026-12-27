@@ -6,12 +6,6 @@ import android.content.Intent
 import android.util.Log
 import com.mobilerun.portal.config.ConfigManager
 
-internal fun shouldRestoreLocalServer(
-    noA11yMode: Boolean,
-    socketServerEnabled: Boolean,
-    websocketEnabled: Boolean,
-): Boolean = noA11yMode && (socketServerEnabled || websocketEnabled)
-
 class LocalOnlyRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action
@@ -20,7 +14,7 @@ class LocalOnlyRestartReceiver : BroadcastReceiver() {
         }
 
         val config = ConfigManager.getInstance(context)
-        if (!shouldRestoreLocalServer(
+        if (!LocalOnlyCapabilityPolicy.shouldRestoreLocalServer(
                 noA11yMode = config.noA11yMode,
                 socketServerEnabled = config.socketServerEnabled,
                 websocketEnabled = config.websocketEnabled,

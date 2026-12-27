@@ -11,6 +11,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import androidx.core.content.ContextCompat
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.config.ConfigManager
 import com.mobilerun.portal.events.EventHub
 import com.mobilerun.portal.events.model.EventType
@@ -231,6 +232,17 @@ object TriggerRuntime {
             summary = "Matched ${rule.source.name.lowercase().replace('_', ' ')}",
             signal = signal,
         )
+
+        if (BuildConfig.LOCAL_ONLY) {
+            logRun(
+                rule = rule,
+                disposition = TriggerRunDisposition.LAUNCH_FAILED,
+                summary = "Cloud task launch is disabled in the local USB build",
+                signal = signal,
+            )
+            finalizeTimeRuleIfNeeded(rule, isTestRun)
+            return
+        }
 
         val renderedPrompt = TriggerTemplateRenderer.render(rule.promptTemplate, signal)
         val taskSettings = rule.taskSettingsOverride ?: ConfigManager.getInstance(appContext).taskPromptSettings

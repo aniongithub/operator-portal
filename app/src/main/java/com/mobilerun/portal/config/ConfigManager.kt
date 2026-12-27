@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.telephony.TelephonyManager
 import androidx.core.content.edit
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.events.model.EventType
 import com.mobilerun.portal.taskprompt.PortalActiveTaskRecord
 import com.mobilerun.portal.taskprompt.PortalCloudClient
@@ -151,7 +152,23 @@ class ConfigManager private constructor(private val context: Context) {
 
     init {
         migrateSecretPrefsIfNeeded()
-        if (sharedPrefs.contains(KEY_REVERSE_CONNECTION_ENABLED)) {
+        if (BuildConfig.LOCAL_ONLY) {
+            sharedPrefs.edit(commit = true) {
+                putBoolean(KEY_REVERSE_CONNECTION_ENABLED, false)
+                putBoolean(KEY_REVERSE_CONNECTION_WAS_ENABLED, false)
+                putBoolean(KEY_RECONNECT_AFTER_RESTART_ENABLED, false)
+                putBoolean(KEY_PRODUCTION_MODE, false)
+                putBoolean(KEY_SMS_CLOUD_ENABLED, false)
+                putBoolean(KEY_LOCATION_SHARING_ENABLED, false)
+                remove(KEY_REVERSE_CONNECTION_URL)
+            }
+            secretsPrefs.edit(commit = true) {
+                remove(KEY_REVERSE_CONNECTION_TOKEN)
+                remove(KEY_REVERSE_CONNECTION_SERVICE_KEY)
+                remove(KEY_REVERSE_CONNECTION_CREDENTIAL_TYPE)
+                remove(KEY_CLOUD_SESSION_CHECKED_AT_MS)
+            }
+        } else if (sharedPrefs.contains(KEY_REVERSE_CONNECTION_ENABLED)) {
             sharedPrefs.edit { putBoolean(KEY_REVERSE_CONNECTION_ENABLED, false) }
         }
         migrateTaskPromptModelPrefsIfNeeded()

@@ -1,5 +1,6 @@
 package com.mobilerun.portal.service
 
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.sms.SmsBridgeApi
@@ -55,6 +56,13 @@ class ActionDispatcher(
         }
     }
 
+    private fun streamingAllowed(origin: Origin): Boolean =
+        LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(
+            localOnly = BuildConfig.LOCAL_ONLY,
+            isLocalWebSocket = origin == Origin.WEBSOCKET_LOCAL,
+            isReverseWebSocket = origin == Origin.WEBSOCKET_REVERSE,
+        )
+
     /**
      * Dispatch a command based on the action name and parameters.
      *
@@ -70,6 +78,9 @@ class ActionDispatcher(
     ): ApiResponse {
         // Normalize action name (handle both "action.tap" and "/action/tap" styles)
         val normalized = action.removePrefix("/action/").removePrefix("action.").removePrefix("/")
+        if (BuildConfig.LOCAL_ONLY && LocalOnlyCapabilityPolicy.isExternalAction(normalized)) {
+            return ApiResponse.Error("External cloud controls are unavailable in the local USB build")
+        }
         if (origin == Origin.WEBSOCKET_REVERSE && SmsBridgeApi.isBridgeCall(normalized, params)) {
             return apiHandler.handleSmsBridge(normalized, params)
         }
@@ -238,8 +249,13 @@ class ActionDispatcher(
             }
 
             "location/get" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("location/get requires reverse WebSocket connection")
+                if (!LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(
+                        localOnly = BuildConfig.LOCAL_ONLY,
+                        isLocalWebSocket = origin == Origin.WEBSOCKET_LOCAL,
+                        isReverseWebSocket = origin == Origin.WEBSOCKET_REVERSE,
+                    )
+                ) {
+                    ApiResponse.Error("location/get requires an authorized WebSocket connection")
                 } else {
                     apiHandler.getLocation()
                 }
@@ -284,13 +300,21 @@ class ActionDispatcher(
             "files/fetch" -> {
                 val url = params.optString("url", "")
                 val path = params.optString("path", "")
-                apiHandler.fetchFile(url, path)
+                if (!LocalOnlyCapabilityPolicy.allowsUrl(BuildConfig.LOCAL_ONLY, url)) {
+                    ApiResponse.Error("Local USB builds can fetch files only from loopback URLs")
+                } else {
+                    apiHandler.fetchFile(url, path)
+                }
             }
 
             "files/push" -> {
                 val url = params.optString("url", "")
                 val path = params.optString("path", "")
-                apiHandler.pushFile(url, path)
+                if (!LocalOnlyCapabilityPolicy.allowsUrl(BuildConfig.LOCAL_ONLY, url)) {
+                    ApiResponse.Error("Local USB builds can push files only to loopback URLs")
+                } else {
+                    apiHandler.pushFile(url, path)
+                }
             }
 
             "sms/capabilities" -> {
@@ -448,6 +472,8 @@ class ActionDispatcher(
 
                 if (urls.isEmpty()) {
                     ApiResponse.Error("Missing required param: 'urls'")
+                } else if (urls.any { !LocalOnlyCapabilityPolicy.allowsUrl(BuildConfig.LOCAL_ONLY, it) }) {
+                    ApiResponse.Error("Local USB builds can install APKs only from loopback URLs")
                 } else {
                     apiHandler.installFromUrls(urls, hideOverlay)
                 }
@@ -455,8 +481,8 @@ class ActionDispatcher(
 
             // Streaming Commands (websocket required)
             "stream/start" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("Streaming commands require reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("Streaming commands require an authorized WebSocket connection")
                 } else {
                     apiHandler.startStream(params)
                 }
@@ -478,8 +504,8 @@ class ActionDispatcher(
             }
 
             "webrtc/answer" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sdp = params.getString("sdp")
                     val sessionId = params.optString("sessionId")
@@ -491,8 +517,8 @@ class ActionDispatcher(
             }
 
             "webrtc/offer" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sessionId = params.optString("sessionId")
                     if (sessionId.isNullOrEmpty()) {
@@ -504,8 +530,8 @@ class ActionDispatcher(
             }
 
             "webrtc/ice" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sessionId = params.optString("sessionId")
                     if (sessionId.isNullOrBlank()) {
@@ -519,16 +545,18 @@ class ActionDispatcher(
             }
 
             "webrtc/rtcConfiguration" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
+                } else if (BuildConfig.LOCAL_ONLY && !LocalOnlyCapabilityPolicy.rtcConfigurationIsLocal(params)) {
+                    ApiResponse.Error("Local USB WebRTC does not allow external ICE servers")
                 } else {
                     apiHandler.handleWebRtcRtcConfiguration(params)
                 }
             }
 
             "webrtc/requestFrame" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sessionId = params.optString("sessionId")
                     if (sessionId.isNullOrBlank()) {
@@ -539,8 +567,8 @@ class ActionDispatcher(
             }
 
             "webrtc/keepAlive" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sessionId = params.optString("sessionId")
                     if (sessionId.isNullOrBlank()) {
@@ -551,8 +579,8 @@ class ActionDispatcher(
             }
 
             "webrtc/connect" -> {
-                if (origin != Origin.WEBSOCKET_REVERSE) {
-                    ApiResponse.Error("WebRTC signaling requires reverse WebSocket connection")
+                if (!streamingAllowed(origin)) {
+                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
                 } else {
                     val sessionId = params.optString("sessionId")
                     if (sessionId.isNullOrBlank()) {

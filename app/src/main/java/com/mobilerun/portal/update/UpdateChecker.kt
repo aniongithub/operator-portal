@@ -95,6 +95,10 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            callback(UpdateCheckResult.Failed("Self-update is unavailable in the local USB build"))
+            return
+        }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val cached = getCachedUpdate(context)
@@ -113,6 +117,10 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            callback(UpdateCheckResult.Failed("Self-update is unavailable in the local USB build"))
+            return
+        }
         val request = Request.Builder()
             .url(BuildConfig.UPDATE_FEED_URL)
             .header("Accept", "application/json")
@@ -191,6 +199,10 @@ object UpdateChecker {
         onProgress: (Int) -> Unit,
         onError: (String) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            onError("Self-update is unavailable in the local USB build")
+            return
+        }
         if (!updateInstallInProgress.compareAndSet(false, true)) {
             return
         }

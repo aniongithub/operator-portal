@@ -1,6 +1,7 @@
 package com.mobilerun.portal.service
 
 import android.util.Base64
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.triggers.TriggerApi
@@ -38,14 +39,26 @@ class ActionDispatcherTest {
     }
 
     @Test
-    fun dispatch_locationGet_isRefusedOutsideTheCloudConnection() {
+    fun dispatch_locationGet_isAvailableOnlyOnAnAuthorizedWebSocket() {
         val apiHandler = mockk<ApiHandler>()
+        every { apiHandler.getLocation() } returns ApiResponse.Success("location")
         val dispatcher = ActionDispatcher(apiHandler)
 
-        listOf(ActionDispatcher.Origin.HTTP, ActionDispatcher.Origin.WEBSOCKET_LOCAL).forEach { origin ->
-            assertTrue(dispatcher.dispatch("location/get", JSONObject(), origin) is ApiResponse.Error)
+        assertTrue(
+            dispatcher.dispatch("location/get", JSONObject(), ActionDispatcher.Origin.HTTP) is ApiResponse.Error,
+        )
+        val localResult = dispatcher.dispatch(
+            "location/get",
+            JSONObject(),
+            ActionDispatcher.Origin.WEBSOCKET_LOCAL,
+        )
+        if (BuildConfig.LOCAL_ONLY) {
+            assertEquals(ApiResponse.Success("location"), localResult)
+            verify(exactly = 1) { apiHandler.getLocation() }
+        } else {
+            assertTrue(localResult is ApiResponse.Error)
+            verify(exactly = 0) { apiHandler.getLocation() }
         }
-        verify(exactly = 0) { apiHandler.getLocation() }
     }
 
     @Test
@@ -485,80 +498,31 @@ class ActionDispatcherTest {
     @Test
     fun dispatch_install_supportsUrlsList_andHideOverlayFlag() {
         val apiHandler = mockk<ApiHandler>()
-        every {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        } returns ApiResponse.Success("ok")
-        every {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), true
-            )
-        } returns ApiResponse.Success("ok")
+        val urls = listOf(
+            "http://127.0.0.1:8765/a.apk",
+            "http://127.0.0.1:8765/b.apk",
+        )
+        every { apiHandler.installFromUrls(urls, false) } returns ApiResponse.Success("ok")
+        every { apiHandler.installFromUrls(urls, true) } returns ApiResponse.Success("ok")
 
         val dispatcher = ActionDispatcher(apiHandler)
 
-        // Default behavior: hideOverlay defaults to false if omitted
-        val defaultParams = JSONObject().apply {
-            put(
-                "urls",
-                JSONArray().apply {
-                    put("https://example.com/a.apk")
-                    put("https://example.com/b.apk")
-                },
-            )
-        }
+        val defaultParams = JSONObject().put("urls", JSONArray(urls))
 
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", defaultParams))
         assertEquals(
             ApiResponse.Error("Install is only supported over WebSocket"),
             dispatcher.dispatch("install", defaultParams, ActionDispatcher.Origin.HTTP),
         )
+        verify(exactly = 1) { apiHandler.installFromUrls(urls, false) }
 
-        verify(exactly = 1) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        }
-
-        // Explicitly passing hideOverlay=true should propagate
-        val explicitParams = JSONObject(defaultParams.toString()).apply {
-            put("hideOverlay", true)
-        }
-
+        val explicitParams = JSONObject(defaultParams.toString()).put("hideOverlay", true)
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", explicitParams))
-        verify(exactly = 1) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), true
-            )
-        }
+        verify(exactly = 1) { apiHandler.installFromUrls(urls, true) }
 
-        // Explicitly passing hideOverlay=false should propagate
-        val falseParams = JSONObject(defaultParams.toString()).apply {
-            put("hideOverlay", false)
-        }
-
+        val falseParams = JSONObject(defaultParams.toString()).put("hideOverlay", false)
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", falseParams))
-        verify(exactly = 2) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        }
+        verify(exactly = 2) { apiHandler.installFromUrls(urls, false) }
     }
 
     @Test
@@ -812,6 +776,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartSet_routesLocalAndHttpToApiHandler() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>()
         val response = ApiResponse.RawObject(JSONObject().put("enabled", true))
         every { apiHandler.setReconnectAfterRestartEnabled(true) } returns response
@@ -832,6 +797,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartSet_rejectsReverseAndMissingEnabled() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>(relaxed = true)
         val dispatcher = ActionDispatcher(apiHandler)
 
@@ -856,6 +822,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartStatus_routesFromAnyOrigin() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>()
         val response = ApiResponse.RawObject(JSONObject().put("enabled", false))
         every { apiHandler.getReconnectAfterRestartStatus() } returns response
