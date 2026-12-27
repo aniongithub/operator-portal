@@ -43,5 +43,8 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
         > /opt/android-sdk/aapt2 \
     && chmod 0755 /opt/android-sdk/aapt2 \
     && mkdir -p /home/vscode/.gradle-cache \
+    && printf '%s\n' \
+        'android.aapt2FromMavenOverride=/opt/android-sdk/aapt2' \
+        > /home/vscode/.gradle-cache/gradle.properties \
     && chown -R vscode:vscode /home/vscode/.gradle-cache
 
