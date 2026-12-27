@@ -1,7 +1,8 @@
 {
   "name": "Portal builder",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "Dockerfile",
+    "target": "builder"
   },
   "remoteUser": "vscode",
   "containerEnv": {

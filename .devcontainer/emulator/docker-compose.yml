@@ -1,0 +1,47 @@
+services:
+  portal-emulator:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: builder
+    command: sleep infinity
+    depends_on:
+      - android-runtime
+    environment:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      GRADLE_USER_HOME: /home/vscode/.gradle-cache
+    volumes:
+      - ../..:/workspaces/operator-portal
+      - portal-emulator-gradle:/home/vscode/.gradle-cache
+  android-kernel:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: builder
+    privileged: true
+    command:
+      - /bin/bash
+      - -lc
+      - modprobe binder_linux devices=binder,hwbinder,vndbinder
+    volumes:
+      - /lib/modules:/lib/modules:ro
+
+  android-runtime:
+    image: redroid/redroid:14.0.0_64only-latest
+    privileged: true
+    depends_on:
+      android-kernel:
+        condition: service_completed_successfully
+    command:
+      - androidboot.redroid_gpu_mode=guest
+      - androidboot.redroid_width=1080
+      - androidboot.redroid_height=1920
+      - androidboot.redroid_dpi=420
+    volumes:
+      - /lib/modules:/lib/modules:ro
+      - portal-android-data:/data
+
+volumes:
+  portal-emulator-gradle:
+  portal-android-data:

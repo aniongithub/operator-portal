@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/java:1-17-bookworm
+FROM mcr.microsoft.com/devcontainers/java:1-17-bookworm AS builder
 
 ARG ANDROID_COMMAND_LINE_TOOLS_VERSION=11076708
 ARG ANDROID_PLATFORM=34
@@ -12,9 +12,11 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
     && dpkg --add-architecture amd64 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
+        adb \
         curl \
         libc6:amd64 \
         libstdc++6:amd64 \
+        kmod \
         python3-full \
         qemu-user-static \
         unzip \
@@ -30,6 +32,8 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
         "platform-tools" \
         "platforms;android-${ANDROID_PLATFORM}" \
         "build-tools;${ANDROID_BUILD_TOOLS}" \
+    && rm -f "${ANDROID_HOME}/platform-tools/adb" \
+    && ln -s /usr/bin/adb "${ANDROID_HOME}/platform-tools/adb" \
     && chmod -R a+rX "${ANDROID_HOME}" \
     && curl -fsSL \
         "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.11.0-12782657/aapt2-8.11.0-12782657-linux.jar" \
