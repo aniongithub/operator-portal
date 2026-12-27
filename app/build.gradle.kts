@@ -25,6 +25,20 @@ android {
             "UPDATE_FEED_URL",
             "\"${updateFeedUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        buildConfigField("boolean", "LOCAL_ONLY", "false")
+    }
+
+    flavorDimensions += "deployment"
+    productFlavors {
+        create("upstream") {
+            dimension = "deployment"
+        }
+        create("localUsb") {
+            dimension = "deployment"
+            versionNameSuffix = "-localUsb"
+            buildConfigField("boolean", "LOCAL_ONLY", "true")
+            buildConfigField("String", "UPDATE_FEED_URL", "\"\"")
+        }
     }
 
     buildFeatures {

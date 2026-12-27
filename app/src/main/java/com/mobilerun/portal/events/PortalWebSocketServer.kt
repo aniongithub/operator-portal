@@ -2,6 +2,7 @@ package com.mobilerun.portal.events
 
 import android.os.SystemClock
 import android.util.Log
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.events.model.EventType
 import com.mobilerun.portal.events.model.PortalEvent
 import org.java_websocket.WebSocket
@@ -11,6 +12,7 @@ import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import com.mobilerun.portal.service.ActionDispatcher
 import com.mobilerun.portal.config.ConfigManager
+import com.mobilerun.portal.service.LocalTransportSecurity
 import com.mobilerun.portal.service.WebSocketDispatchBucket
 import com.mobilerun.portal.service.WebSocketDispatchPolicy
 import org.json.JSONObject
@@ -21,7 +23,9 @@ class PortalWebSocketServer(
     private val actionDispatcher: ActionDispatcher,
     private val configManager: ConfigManager,
     private val onServerStarted: (() -> Unit)? = null,
-) : WebSocketServer(InetSocketAddress(port)) {
+) : WebSocketServer(
+    InetSocketAddress(LocalTransportSecurity.bindAddress(BuildConfig.LOCAL_ONLY), port),
+) {
 
     companion object {
         private const val TAG = "PortalWSServer"
@@ -75,7 +79,7 @@ class PortalWebSocketServer(
         }
 
         // Validate Token
-        if (token != configManager.authToken) {
+        if (!LocalTransportSecurity.tokenMatches(token, configManager.authToken)) {
             Log.w(TAG, "Rejecting connection: Invalid or missing token")
             throw org.java_websocket.exceptions.InvalidDataException(
                 HTTP_UNAUTHORIZED_CODE,
