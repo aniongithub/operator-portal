@@ -15,6 +15,7 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
         curl \
         libc6:amd64 \
         libstdc++6:amd64 \
+        python3-full \
         qemu-user-static \
         unzip \
         zlib1g:amd64 \
