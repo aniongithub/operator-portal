@@ -504,11 +504,6 @@ class ConfigManager private constructor(private val context: Context) {
         )
     }
 
-    var screenShareAutoAcceptEnabled: Boolean
-        get() = sharedPrefs.getBoolean("screen_share_auto_accept_enabled", true)
-        set(value) {
-            sharedPrefs.edit { putBoolean("screen_share_auto_accept_enabled", value) }
-        }
 
     var installAutoAcceptEnabled: Boolean
         get() = sharedPrefs.getBoolean(KEY_INSTALL_AUTO_ACCEPT_ENABLED, false)
@@ -1131,7 +1126,6 @@ class ConfigManager private constructor(private val context: Context) {
             putBoolean(KEY_DEV_MODE_ENABLED, false)
             putBoolean(KEY_INSTALL_AUTO_ACCEPT_ENABLED, false)
             putBoolean(KEY_KEEP_SCREEN_AWAKE_ENABLED, false)
-            putBoolean("screen_share_auto_accept_enabled", true)
         }
         smsPrefs.edit(commit = true) { clear() }
         onSmsReset?.invoke()

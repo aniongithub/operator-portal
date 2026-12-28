@@ -343,25 +343,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
             }
         }
 
-        // Auto-accept MediaProjection dialog (only when reverse connection is active and setting is enabled)
-        if (MediaProjectionAutoAccept.isMediaProjectionDialog(event, eventClassName) &&
-            ReverseConnectionService.getInstance() != null &&
-            configManager.screenShareAutoAcceptEnabled &&
-            AutoAcceptGate.isMediaProjectionArmed()
-        ) {
-            val rootNode = rootInActiveWindow
-            if (rootNode != null) {
-                try {
-                    val result = MediaProjectionAutoAccept.tryAutoAccept(rootNode, eventClassName)
-                    if (result is MediaProjectionAutoAccept.AutoAcceptResult.Failed) {
-                        Log.w(TAG, "MediaProjection auto-accept failed")
-                    }
-                } finally {
-                    rootNode.recycle()
-                }
-            }
-        }
-
         if (PackageInstallerAutoAccept.isInstallDialog(event, eventClassName) &&
             configManager.installAutoAcceptEnabled &&
             AutoAcceptGate.isInstallArmed()
@@ -579,15 +560,8 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
     private fun refreshScreenBounds(): Rect {
         val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            updateScreenBounds(screenBounds, bounds.width(), bounds.height())
-        } else {
-            val metrics = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(metrics)
-            updateScreenBounds(screenBounds, metrics.widthPixels, metrics.heightPixels)
-        }
+        val bounds = windowManager.currentWindowMetrics.bounds
+        updateScreenBounds(screenBounds, bounds.width(), bounds.height())
         return Rect(screenBounds)
     }
 
@@ -767,12 +741,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
                     val id = ElementNode.createId(rect, className.substringAfterLast('.'), displayText)
 
-                    val nodeCopy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        AccessibilityNodeInfo(node)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        AccessibilityNodeInfo.obtain(node)
-                    }
+                    val nodeCopy = AccessibilityNodeInfo(node)
                     currentElement = ElementNode(
                         nodeCopy,
                         Rect(rect),
@@ -1413,8 +1382,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     //
     // Dispatch by API level:
     //   API 30+: AccessibilityService.takeScreenshot() (fast path)
-    //   API 26-29: MediaProjectionScreenshotter — which in turn delegates to
-    //     (a second MediaProjection cannot run concurrently with the streamer's).
     fun takeScreenshotBase64(hideOverlay: Boolean = true): CompletableFuture<String> {
         val future = CompletableFuture<String>()
 
@@ -1454,41 +1421,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         wasOverlayDrawingEnabled: Boolean,
         hideOverlay: Boolean,
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            performAccessibilityScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
-        } else {
-            performMediaProjectionScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
-        }
-    }
-
-    private fun performMediaProjectionScreenshot(
-        future: CompletableFuture<String>,
-        wasOverlayDrawingEnabled: Boolean,
-        hideOverlay: Boolean,
-    ) {
-        try {
-            val fallback = MediaProjectionScreenshotter.getInstance(this).capture()
-            fallback.whenComplete { result, error ->
-                try {
-                    val value = when {
-                        error != null -> "error: ${error.message}"
-                        result != null -> result
-                        else -> "error: empty_result"
-                    }
-                    future.complete(value)
-                } finally {
-                    if (hideOverlay) {
-                        overlayManager.setDrawingEnabled(wasOverlayDrawingEnabled)
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error starting MediaProjection screenshot", e)
-            future.complete("error: Failed to take screenshot: ${e.message}")
-            if (hideOverlay) {
-                overlayManager.setDrawingEnabled(wasOverlayDrawingEnabled)
-            }
-        }
+        performAccessibilityScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

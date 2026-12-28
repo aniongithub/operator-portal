@@ -18,6 +18,10 @@ The `localUsb` flavor enforces these boundaries:
 
 See [the local USB security audit](docs/local-usb-security-audit.md) for the capability ledger, component and endpoint inventory, test evidence, and residual risks.
 
+## Platform requirement
+
+Operator Portal requires **Android 11 / API 30 or newer**. Screenshots use `AccessibilityService.takeScreenshot()` exclusively. The pre-API-30 MediaProjection compatibility path, permission prompt, foreground capture service, cached grant, virtual display, and ImageReader lifecycle have been removed.
+
 ## Preserved capabilities
 
 The hardened build retains:
@@ -26,7 +30,7 @@ The hardened build retains:
 - Unicode keyboard, clipboard, package/activity/device state, and deep-link inspection.
 - Authenticated local HTTP, WebSocket JSON-RPC/events, and shell ContentProvider APIs.
 - Local triggers, schedules, event history, keep-awake policy, and package-replacement/boot restoration.
-- Accessibility screenshots and one-off MediaProjection screenshot fallback.
+- AccessibilityService screenshots on Android 11 / API 30 and newer.
 - Local file operations and loopback-sourced APK installation.
 - Optional SMS, contacts, phone, location, notification, storage, and install capabilities when the user grants their Android permissions.
 - Explicit no-accessibility mode for local endpoints that do not require accessibility state.
@@ -80,7 +84,7 @@ Open the optional `.devcontainer/emulator/devcontainer.json` environment, then r
 ./scripts/run_headless_conformance.sh
 ```
 
-On ARM64 Linux, the local Compose environment uses a privileged ARM64 Redroid Android 14 runtime. GitHub Actions uses an API 34 AOSP ATD x86_64 Android Emulator with KVM and runs the same conformance script.
+On ARM64 Linux, the local Compose environment uses a privileged ARM64 Redroid Android 14 runtime. GitHub Actions runs the same conformance script on API 30 and API 34 AOSP ATD x86_64 emulators with KVM, covering both the minimum boundary and current target.
 
 The suite verifies:
 
@@ -163,7 +167,7 @@ Real hardware is still required to validate:
 - Pixel and OEM boot, package-upgrade, battery, freezer, and foreground-service policies.
 - Reachability through physical Wi-Fi interfaces.
 - Telephony, SMS, contacts, and real location providers.
-- MediaProjection consent and screenshot behavior on physical devices.
+- AccessibilityService screenshot behavior on physical Android 11+ devices.
 - Permission revocation and dedicated-device policy behavior.
 
 Do not treat emulator or Redroid results as proof of those hardware properties.

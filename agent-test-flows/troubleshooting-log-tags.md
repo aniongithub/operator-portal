@@ -8,8 +8,8 @@ Use focused logcat filters when a row fails.
 | --- | --- |
 | Core state | `ApiHandler`, `MobilerunAccessibility`, `MobilerunContentProvider`, `PortalService` |
 | Local and reverse transport | `SocketServer`, `PortalWSServer`, `ReverseConnService`, `LocalDeviceEventRelay`, `EventHub` |
-| Screenshot and MediaProjection | `ScreenCaptureActivity`, `ScreenCaptureService`, `MediaProjectionAutoAccept`, `MediaProjScreenshot`, `AutoAcceptGate` |
-| Screenshot fallback | `MediaProjScreenshot`, `ScreenCaptureService` |
+| Accessibility screenshot | `AccessibilityScreenshotApi30`, `MobilerunAccessibilityService` |
+
 | Triggers and notifications | `TriggerRuntime`, `TriggerApi`, `TriggerAlarmReceiver`, `TriggerSmsReceiver`, `MobilerunNotificationListener`, `EventHub` |
 | Tasks and cloud | `TaskPrompt`, `PortalCloudClient`, `TaskPromptNotificationActionReceiver` |
 | Files, input, updates | `GestureController`, `FileOperations`, `PackageInstallerAutoAccept`, `KeepAliveService`, `UpdateInstallReceiver` |
@@ -18,7 +18,7 @@ Use focused logcat filters when a row fails.
 
 - Request ID without a response.
 - Stale `screen_bounds` after rotation.
-- Screenshot or state stuck behind MediaProjection.
-- MediaProjection screenshot completion or timeout.
+- Accessibility screenshot failure or timeout.
+- Accessibility screenshot completion or failure.
 - Reverse disconnect during stream or task start.
 - Missing notification access for notification trigger rows.

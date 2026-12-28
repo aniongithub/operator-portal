@@ -80,7 +80,7 @@ class DeepLinkInspectorTest {
         application.splitPublicSourceDirs = null
         application.splitSourceDirs = null
         info.applicationInfo = application
-        info.versionCode = 42
+        every { info.longVersionCode } returns 42L
         info.lastUpdateTime = 100L
         linkActivity = activity("LinkActivity", exported = true)
         val alias = activity("Alias", exported = true).apply {
@@ -149,7 +149,7 @@ class DeepLinkInspectorTest {
     fun packageUpdateInvalidatesCachedDeclarationsAndReresolvesResources() {
         assertEquals("resource-scheme", resolvedScheme(inspector.discover(PACKAGE)))
         resourceScheme = "updated-scheme"
-        info.versionCode = 43
+        every { info.longVersionCode } returns 43L
         info.lastUpdateTime = 200L
 
         val result = inspector.discover(PACKAGE)

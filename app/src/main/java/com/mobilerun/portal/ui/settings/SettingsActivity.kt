@@ -402,11 +402,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             }
         }
 
-        binding.switchScreenShareAutoAccept.isChecked = configManager.screenShareAutoAcceptEnabled
-        binding.switchScreenShareAutoAccept.setOnCheckedChangeListener { _, isChecked ->
-            configManager.screenShareAutoAcceptEnabled = isChecked
-        }
-
         binding.switchInstallAutoAccept.isChecked = configManager.installAutoAcceptEnabled
         binding.switchInstallAutoAccept.setOnCheckedChangeListener { _, isChecked ->
             configManager.installAutoAcceptEnabled = isChecked
@@ -579,7 +574,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
 
     /** Asks once per screen; after that App info, since a fixed denial returns without any UI. */
     private fun requestBackgroundLocation() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         if (backgroundLocationAsked) {
             openAppDetails()
         } else {

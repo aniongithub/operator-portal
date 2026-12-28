@@ -24,7 +24,6 @@ FORBIDDEN_COMPONENTS = {
 REQUIRED_COMPONENTS = {
     "com.mobilerun.portal.service.MobilerunAccessibilityService",
     "com.mobilerun.portal.service.LocalServerForegroundService",
-    "com.mobilerun.portal.service.ScreenCaptureService",
     "com.mobilerun.portal.service.MobilerunContentProvider",
     "com.mobilerun.portal.service.LocalOnlyRestartReceiver",
     "com.mobilerun.portal.input.MobilerunKeyboardIME",
@@ -32,7 +31,6 @@ REQUIRED_COMPONENTS = {
 
 REQUIRED_PERMISSIONS = {
     "android.permission.INTERNET",
-    "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
 }
 
 
@@ -80,7 +78,7 @@ def main() -> None:
 
     print(f"manifest: {args.manifest}")
     print(f"components: {len(components)} checked; external entry points absent")
-    print("preserved: accessibility, loopback servers, ContentProvider, IME, and screenshot MediaProjection")
+    print("preserved: accessibility screenshots, loopback servers, ContentProvider, and IME")
 
     if args.apk:
         digest = hashlib.sha256(args.apk.read_bytes()).hexdigest()

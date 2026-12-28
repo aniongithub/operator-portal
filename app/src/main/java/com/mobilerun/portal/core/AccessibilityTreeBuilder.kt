@@ -134,13 +134,9 @@ object AccessibilityTreeBuilder {
             put("text", node.text?.toString() ?: "")
             put("contentDescription", node.contentDescription?.toString() ?: "")
             put("hint", node.hintText?.toString() ?: "")
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                put("stateDescription", node.stateDescription?.toString() ?: "")
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                put("tooltipText", node.tooltipText?.toString() ?: "")
-                put("paneTitle", node.paneTitle?.toString() ?: "")
-            }
+            put("stateDescription", node.stateDescription?.toString() ?: "")
+            put("tooltipText", node.tooltipText?.toString() ?: "")
+            put("paneTitle", node.paneTitle?.toString() ?: "")
             put("error", node.error?.toString() ?: "")
 
             // Bounds (reuse rect we already computed)
@@ -199,10 +195,8 @@ object AccessibilityTreeBuilder {
             put("isImportantForAccessibility", node.isImportantForAccessibility)
 
             // Boolean states - Screen reader
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                put("isScreenReaderFocusable", node.isScreenReaderFocusable)
-                put("isHeading", node.isHeading)
-            }
+            put("isScreenReaderFocusable", node.isScreenReaderFocusable)
+            put("isHeading", node.isHeading)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 put("isTextSelectable", node.isTextSelectable)
             }
@@ -268,11 +262,9 @@ object AccessibilityTreeBuilder {
             }
 
             // Touch delegate info
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                node.touchDelegateInfo?.let { touchDelegate ->
-                    put("hasTouchDelegate", true)
-                    put("touchDelegateRegionCount", touchDelegate.regionCount)
-                }
+            node.touchDelegateInfo?.let { touchDelegate ->
+                put("hasTouchDelegate", true)
+                put("touchDelegateRegionCount", touchDelegate.regionCount)
             }
 
             // Extras bundle (custom data)

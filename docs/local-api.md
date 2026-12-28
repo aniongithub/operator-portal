@@ -30,7 +30,7 @@ Response example:
 | Continuous video/audio streaming | No | No | No | No |
 | `files/*` | No | Yes on Android 11+ | Yes on Android 11+ | Yes on Android 11+ |
 
-Android 8-10 support is a compatibility tier. Core control, screenshots, install flows, and reverse streaming are supported where the transport exposes them. `files/*` remains disabled below Android 11 in the current build.
+Android 11 / API 30 is the minimum supported platform. Screenshots use `AccessibilityService.takeScreenshot()`; no MediaProjection compatibility path or continuous media transport is included.
 
 ## WebSocket (JSON-RPC-style)
 

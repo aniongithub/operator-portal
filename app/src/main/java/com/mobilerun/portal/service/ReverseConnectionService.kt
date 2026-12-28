@@ -59,22 +59,6 @@ internal fun closeRelaySocket(client: WebSocketClient, leave: Boolean) {
     }
 }
 
-internal enum class ReverseForegroundAction {
-    NONE,
-    START,
-    START_THEN_RELEASE,
-}
-
-/** A start while capture owns the foreground still has to call startForeground() before releasing it. */
-internal fun reverseForegroundActionFor(
-    isForeground: Boolean,
-    suppressedForStreaming: Boolean,
-): ReverseForegroundAction = when {
-    isForeground -> ReverseForegroundAction.NONE
-    suppressedForStreaming -> ReverseForegroundAction.START_THEN_RELEASE
-    else -> ReverseForegroundAction.START
-}
-
 class ReverseConnectionService : Service() {
 
     companion object {
@@ -136,9 +120,6 @@ class ReverseConnectionService : Service() {
     )
     private var lastReverseToastAtMs = 0L
     private var isForeground = false
-
-    @Volatile
-    private var foregroundSuppressed = false
 
     private val reconnectBackoff = ReverseReconnectBackoff(onNetworkRecheck = ::recheckNetworks)
     private val sessionExecutor = Executors.newSingleThreadExecutor()
@@ -718,51 +699,23 @@ class ReverseConnectionService : Service() {
 
     /** [deferNotification] keeps an answer-only startForeground() from flashing the notification. */
     private fun ensureForeground(deferNotification: Boolean = false) {
-        when (reverseForegroundActionFor(isForeground, foregroundSuppressed)) {
-            ReverseForegroundAction.NONE -> Unit
-            ReverseForegroundAction.START -> startForegroundNotification(deferNotification)
-            ReverseForegroundAction.START_THEN_RELEASE -> {
-                // Answer startForegroundService() even while capture owns the foreground.
-                if (startForegroundNotification(deferred = true)) suspendForegroundForStreaming()
-            }
-        }
+        if (!isForeground) startForegroundNotification(deferNotification)
     }
 
     private fun startForegroundNotification(deferred: Boolean): Boolean {
         return try {
             val notification = createNotification(deferred)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, notification)
-            }
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
             isForeground = true
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start foreground service", e)
             false
         }
-    }
-
-    fun suspendForegroundForStreaming() {
-        foregroundSuppressed = true
-        if (!isForeground) return
-        try {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
-            isForeground = false
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to stop foreground service", e)
-        }
-    }
-
-    fun resumeForegroundAfterStreaming() {
-        foregroundSuppressed = false
-        ensureForeground()
     }
 
     private fun createNotificationChannel() {

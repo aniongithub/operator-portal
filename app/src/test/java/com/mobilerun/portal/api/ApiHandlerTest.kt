@@ -18,7 +18,6 @@ import com.mobilerun.portal.input.TextInputResult
 import com.mobilerun.portal.keepalive.KeepAliveController
 import com.mobilerun.portal.keepalive.KeepAliveStartupException
 import com.mobilerun.portal.model.PhoneState
-import com.mobilerun.portal.service.CaptureSizing
 import com.mobilerun.portal.service.MobilerunAccessibilityService
 import com.mobilerun.portal.service.ReverseConnectionService
 import io.mockk.Runs

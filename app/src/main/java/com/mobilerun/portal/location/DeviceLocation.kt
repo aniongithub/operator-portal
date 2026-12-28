@@ -84,7 +84,7 @@ class AndroidLocationSource(private val context: Context) : LocationSource {
         granted(Manifest.permission.ACCESS_FINE_LOCATION) || granted(Manifest.permission.ACCESS_COARSE_LOCATION)
 
     override fun hasBackgroundPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
 
     override fun isLocationEnabled(): Boolean =
         manager?.let(LocationManagerCompat::isLocationEnabled) == true

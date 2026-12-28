@@ -198,7 +198,6 @@
     <string name="event_filters_header">이벤트 필터</string>
     <string name="notifications_label">알림</string>
     <string name="push_system_notifications_label">시스템 알림 전송</string>
-    <string name="screen_share_auto_accept_description">화면 공유 및 Portal의 오디오 녹음 요청을 자동 승인합니다</string>
     <string name="media_projection_auto_accept_failed">화면 공유 자동 승인이 실패했습니다. 직접 승인하세요.</string>
     <string name="install_auto_accept_label">앱 설치 자동 승인</string>
     <string name="install_auto_accept_description">앱 설치 확인 요청을 자동으로 승인합니다</string>
@@ -537,7 +536,6 @@
     <string name="settings_allow_reading_notifications">알림 읽기 허용</string>
     <string name="settings_allow_system_notifications">시스템 알림 전송 허용</string>
     <string name="trigger_editor_app_filter">앱 필터</string>
-    <string name="settings_auto_accept_screen_share">화면 공유 자동 승인</string>
     <string name="settings_language">언어</string>
     <string name="settings_app_language">앱 언어</string>
     <string name="language_name_english">영어</string>

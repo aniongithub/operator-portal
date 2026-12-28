@@ -9,7 +9,7 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 - The exported ContentProvider accepts only the app UID, Android shell UID, or root UID.
 - Cloud authentication, cloud tasks, reverse WebSocket, ChatGPT/Skydive network signaling, self-update, and model/APK downloads are unavailable in `localUsb`.
 - Explicitly enabled local services, local configuration, local token, keyboard, triggers, and keep-awake state survive reboot or package replacement. Boot never starts a cloud connection or arbitrary task.
-- MediaProjection screenshots, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
+- AccessibilityService screenshots, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
 
 ## Capability inventory
 
@@ -21,7 +21,7 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 | ContentProvider | local-required | Preserve exported provider | Runtime caller policy permits app, shell and root only; manifest export alone is not the authorization boundary. |
 | Unicode IME, package/activity/device state | local-required | Preserve | Local APIs and Android services only. |
 | Local triggers, alarm/SMS receivers and task history | local-optional | Preserve | Trigger actions must not launch cloud tasks in the hardened build. |
-| MediaProjection screenshot fallback | local-optional | Preserve | One-off screenshot capture remains; continuous video/audio transport is outside this APK. |
+| Accessibility screenshot | local-required | Preserve | Uses `AccessibilityService.takeScreenshot()` on the API 30+ product floor. |
 | SMS, contacts, phone, location and storage | local-optional | Preserve | Dangerous permissions remain ungranted until Android/user approval. SMS cloud relay is disabled separately. |
 | APK installation | local-optional | Preserve | Local operator capability. Portal self-update/download is a distinct external path and is disabled. |
 | Keep-awake and boot/package-replacement restoration | local-required | Preserve | Restoration is limited to previously enabled local services and local scheduling. |
@@ -38,11 +38,11 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 
 ### Preserve
 
-- `MobilerunAccessibilityService`, `MobilerunNotificationListener`, `PortalService`, `LocalServerForegroundService`, `ScreenCaptureService`, `KeepAliveService`, `MobilerunKeyboardIME`.
+- `MobilerunAccessibilityService`, `MobilerunNotificationListener`, `PortalService`, `LocalServerForegroundService`, `KeepAliveService`, `MobilerunKeyboardIME`.
 - Local UI, screen-capture and permission activities.
 - `MobilerunContentProvider` with runtime UID enforcement.
 - Local server notification action receiver, trigger alarm/boot/SMS receivers and SMS send-result receiver.
-- Permissions supporting the preserved local capabilities, including `INTERNET` for loopback sockets and `FOREGROUND_SERVICE_MEDIA_PROJECTION` for screenshot fallback.
+- Permissions supporting the preserved local capabilities, including `INTERNET` for loopback sockets.
 
 ### Exclude from `localUsb`
 
@@ -78,4 +78,8 @@ Every coherent hardening commit must pass its focused JVM tests. The final stati
 
 The suite covers install, instrumentation accessibility behavior, shell ContentProvider access, mandatory HTTP/WebSocket auth, `adb forward`, state, screenshot and semantic action calls, loopback-only listeners, package-replacement restoration, boot restoration, absence of non-loopback Portal sockets at rest, manifest policy, APK hash, signature, and source revision. Evidence and logs are retained under `build/headless-emulator` and uploaded by Actions.
 
-Real hardware remains required for USB authorization behavior, OEM background/battery policies, physical Wi-Fi interface reachability, telephony/SMS, real microphone/playback capture, MediaProjection consent/stream quality, and Pixel reboot/upgrade conformance. The headless suite does not claim those checks.
+Real hardware remains required for USB authorization behavior, OEM background/battery policies, physical Wi-Fi interface reachability, telephony/SMS, real microphone/playback capture, Accessibility screenshot behavior, and Pixel reboot/upgrade conformance. The headless suite does not claim those checks.
+
+The product minimum is Android 11 / API 30. No MediaProjection classes, services, permissions, cached grants, virtual displays, ImageReaders, WebRTC, audio capture, or continuous media transport remain in the APK.
+
+The static gate runs `scripts/audit_api30_floor.py`, and GitHub Actions runs headless conformance on both API 30 and API 34.

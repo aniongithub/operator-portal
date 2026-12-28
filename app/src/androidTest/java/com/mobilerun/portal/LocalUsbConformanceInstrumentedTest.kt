@@ -2,6 +2,7 @@ package com.mobilerun.portal
 
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -16,7 +17,12 @@ class LocalUsbConformanceInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun localUsbManifestExcludesExternalEntryPointsAndPreservesLocalStreaming() {
+    fun runtimeMeetsAndroid11ProductFloor() {
+        assertTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+    }
+
+    @Test
+    fun localUsbManifestExcludesExternalEntryPointsAndMediaCapturePermissions() {
         assertTrue(BuildConfig.LOCAL_ONLY)
         val packageManager = context.packageManager
         val forbidden = listOf(
@@ -42,7 +48,7 @@ class LocalUsbConformanceInstrumentedTest {
             context.packageName,
             PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
         ).requestedPermissions.orEmpty().toSet()
-        assertTrue(
+        assertFalse(
             android.Manifest.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION in requestedPermissions,
         )
         assertFalse(android.Manifest.permission.RECORD_AUDIO in requestedPermissions)

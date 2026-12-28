@@ -12,5 +12,6 @@ if [[ -z "${manifest}" || -z "${apk}" ]]; then
 fi
 
 python3 scripts/audit_local_usb.py "${manifest}" --apk "${apk}"
+python3 scripts/audit_api30_floor.py
 sha256sum "${apk}"
 "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "${apk}"

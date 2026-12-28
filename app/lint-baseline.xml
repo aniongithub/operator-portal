@@ -3,7 +3,7 @@
 
     <issue
         id="InlinedApi"
-        message="Field requires API level 33 (current min is 26): `android.content.pm.PackageManager#FEATURE_TELEPHONY_MESSAGING`"
+        message="Field requires API level 33 (current min is 30): `android.content.pm.PackageManager#FEATURE_TELEPHONY_MESSAGING`"
         errorLine1="        hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -13,35 +13,13 @@
     </issue>
 
     <issue
-        id="InlinedApi"
-        message="Field requires API level 30 (current min is 26): `android.telephony.SubscriptionManager#EXTRA_SLOT_INDEX`"
-        errorLine1="            SubscriptionManager.EXTRA_SLOT_INDEX,"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/triggers/TriggerSmsReceiver.kt"
-            line="44"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InlinedApi"
-        message="Field requires API level 30 (current min is 26): `android.telephony.SubscriptionManager#EXTRA_SLOT_INDEX`"
-        errorLine1="        SubscriptionManager.EXTRA_SLOT_INDEX,"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/triggers/TriggerSmsReceiver.kt"
-            line="54"
-            column="9"/>
-    </issue>
-
-    <issue
         id="InternalInsetResource"
         message="Using internal inset dimension resource `status_bar_height` is not supported"
         errorLine1="            val resourceId = context.resources.getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;)"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/overlay/OverlayManager.kt"
-            line="130"
+            line="126"
             column="30"/>
     </issue>
 
@@ -58,18 +36,7 @@
 
     <issue
         id="UnusedAttribute"
-        message="Attribute `canTakeScreenshot` is only used in API level 30 and higher (current min is 26)"
-        errorLine1="    android:canTakeScreenshot=&quot;true&quot;"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/xml/accessibility_service_config.xml"
-            line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="UnusedAttribute"
-        message="Attribute `isAccessibilityTool` is only used in API level 31 and higher (current min is 26)"
+        message="Attribute `isAccessibilityTool` is only used in API level 31 and higher (current min is 30)"
         errorLine1="    android:isAccessibilityTool=&quot;true&quot;"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -85,7 +52,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="497"
+            line="492"
             column="33"/>
     </issue>
 
@@ -125,44 +92,11 @@
     <issue
         id="ForegroundServiceType"
         message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
-        errorLine1="                startForeground("
-        errorLine2="                ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/service/ReverseConnectionService.kt"
-            line="735"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="ForegroundServiceType"
-        message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
-        errorLine1="                startForeground(NOTIFICATION_ID, notification)"
-        errorLine2="                ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/service/ReverseConnectionService.kt"
-            line="741"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="ForegroundServiceType"
-        message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
         errorLine1="            startForeground("
         errorLine2="            ~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/mobilerun/portal/service/ScreenCaptureService.kt"
-            line="54"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ForegroundServiceType"
-        message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
-        errorLine1="            startForeground(NOTIFICATION_ID, notification)"
-        errorLine2="            ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/service/ScreenCaptureService.kt"
-            line="60"
+            file="src/main/java/com/mobilerun/portal/service/ReverseConnectionService.kt"
+            line="708"
             column="13"/>
     </issue>
 
@@ -173,7 +107,7 @@
         errorLine2="                                                                  ~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/input/MobilerunKeyboardIME.kt"
-            line="216"
+            line="212"
             column="67"/>
     </issue>
 
@@ -305,7 +239,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="249"
+            line="237"
             column="13"/>
     </issue>
 
@@ -393,7 +327,7 @@
         errorLine2="        ~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/MobilerunAccessibilityService.kt"
-            line="380"
+            line="361"
             column="9"/>
     </issue>
 
@@ -404,7 +338,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="249"
+            line="237"
             column="13"/>
     </issue>
 
@@ -415,7 +349,7 @@
         errorLine2="                                               ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/overlay/OverlayManager.kt"
-            line="130"
+            line="126"
             column="48"/>
     </issue>
 
@@ -426,7 +360,7 @@
         errorLine2="                                                     ^">
         <location
             file="src/main/res/values/strings.xml"
-            line="673"
+            line="671"
             column="54"/>
     </issue>
 
@@ -492,7 +426,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="366"
+            line="365"
             column="5"/>
     </issue>
 
@@ -503,7 +437,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="371"
+            line="370"
             column="5"/>
     </issue>
 
@@ -514,7 +448,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="372"
+            line="371"
             column="5"/>
     </issue>
 
@@ -525,7 +459,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="385"
+            line="384"
             column="5"/>
     </issue>
 
@@ -536,7 +470,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="405"
+            line="404"
             column="5"/>
     </issue>
 
@@ -547,7 +481,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="656"
+            line="654"
             column="5"/>
     </issue>
 
@@ -558,7 +492,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="138"
+            line="126"
             column="10"/>
     </issue>
 
@@ -685,9 +619,46 @@
 
     <issue
         id="ObsoleteSdkInt"
-        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
+        message="Unnecessary; `SDK_INT` is always >= 30"
+        errorLine1="@RequiresApi(Build.VERSION_CODES.R)"
+        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/mipmap-anydpi-v26"/>
+            file="src/main/java/com/mobilerun/portal/service/AccessibilityScreenshotApi30.kt"
+            line="13"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 30"
+        errorLine1="                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/mobilerun/portal/api/ApiHandler.kt"
+            line="505"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is never &lt; 30"
+        errorLine1="            android.os.Build.VERSION.SDK_INT &lt; android.os.Build.VERSION_CODES.R -> {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
+            line="2102"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 30"
+        errorLine1="    @RequiresApi(Build.VERSION_CODES.R)"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/mobilerun/portal/service/MobilerunAccessibilityService.kt"
+            line="1427"
+            column="5"/>
     </issue>
 
     <issue
@@ -1250,7 +1221,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="198"
+            line="197"
             column="13"/>
     </issue>
 
@@ -1261,7 +1232,7 @@
         errorLine2="            ~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="252"
+            line="251"
             column="13"/>
     </issue>
 
@@ -1272,7 +1243,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="288"
+            line="287"
             column="13"/>
     </issue>
 
@@ -1283,7 +1254,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="299"
+            line="298"
             column="13"/>
     </issue>
 
@@ -1294,7 +1265,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="300"
+            line="299"
             column="13"/>
     </issue>
 
@@ -1305,7 +1276,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="301"
+            line="300"
             column="13"/>
     </issue>
 
@@ -1316,7 +1287,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="302"
+            line="301"
             column="13"/>
     </issue>
 
@@ -1327,7 +1298,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="303"
+            line="302"
             column="13"/>
     </issue>
 
@@ -1338,7 +1309,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="304"
+            line="303"
             column="13"/>
     </issue>
 
@@ -1349,7 +1320,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="350"
+            line="349"
             column="13"/>
     </issue>
 
@@ -1360,7 +1331,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="353"
+            line="352"
             column="13"/>
     </issue>
 
@@ -1371,7 +1342,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="658"
+            line="656"
             column="13"/>
     </issue>
 
@@ -1382,7 +1353,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="669"
+            line="667"
             column="13"/>
     </issue>
 
@@ -1393,7 +1364,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="670"
+            line="668"
             column="13"/>
     </issue>
 
@@ -1404,7 +1375,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="671"
+            line="669"
             column="13"/>
     </issue>
 
@@ -1415,7 +1386,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="672"
+            line="670"
             column="13"/>
     </issue>
 
@@ -1426,7 +1397,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="673"
+            line="671"
             column="13"/>
     </issue>
 
@@ -1437,7 +1408,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="674"
+            line="672"
             column="13"/>
     </issue>
 
@@ -1448,7 +1419,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="675"
+            line="673"
             column="13"/>
     </issue>
 
@@ -1459,7 +1430,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="676"
+            line="674"
             column="13"/>
     </issue>
 
@@ -1470,7 +1441,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="677"
+            line="675"
             column="13"/>
     </issue>
 
@@ -1481,7 +1452,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="678"
+            line="676"
             column="13"/>
     </issue>
 
@@ -1492,7 +1463,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="679"
+            line="677"
             column="13"/>
     </issue>
 
@@ -1503,7 +1474,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="680"
+            line="678"
             column="13"/>
     </issue>
 
@@ -1514,7 +1485,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="681"
+            line="679"
             column="13"/>
     </issue>
 
@@ -1525,7 +1496,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="682"
+            line="680"
             column="13"/>
     </issue>
 
@@ -1536,7 +1507,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="683"
+            line="681"
             column="13"/>
     </issue>
 
@@ -1547,7 +1518,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="684"
+            line="682"
             column="13"/>
     </issue>
 
@@ -1558,7 +1529,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="685"
+            line="683"
             column="13"/>
     </issue>
 
@@ -1569,7 +1540,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="686"
+            line="684"
             column="13"/>
     </issue>
 
@@ -1580,7 +1551,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="687"
+            line="685"
             column="13"/>
     </issue>
 
@@ -1591,7 +1562,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="688"
+            line="686"
             column="13"/>
     </issue>
 
@@ -1602,7 +1573,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="689"
+            line="687"
             column="13"/>
     </issue>
 
@@ -1613,7 +1584,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="690"
+            line="688"
             column="13"/>
     </issue>
 
@@ -1624,7 +1595,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="691"
+            line="689"
             column="13"/>
     </issue>
 
@@ -1635,7 +1606,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="692"
+            line="690"
             column="13"/>
     </issue>
 
@@ -1646,7 +1617,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="693"
+            line="691"
             column="13"/>
     </issue>
 
@@ -1657,7 +1628,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="694"
+            line="692"
             column="13"/>
     </issue>
 
@@ -1668,7 +1639,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="695"
+            line="693"
             column="13"/>
     </issue>
 
@@ -1679,7 +1650,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="696"
+            line="694"
             column="13"/>
     </issue>
 
@@ -1690,7 +1661,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="697"
+            line="695"
             column="13"/>
     </issue>
 
@@ -1701,7 +1672,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="698"
+            line="696"
             column="13"/>
     </issue>
 
@@ -1712,7 +1683,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="699"
+            line="697"
             column="13"/>
     </issue>
 
@@ -1723,7 +1694,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="700"
+            line="698"
             column="13"/>
     </issue>
 
@@ -1734,7 +1705,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="701"
+            line="699"
             column="13"/>
     </issue>
 
@@ -1745,7 +1716,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="702"
+            line="700"
             column="13"/>
     </issue>
 
@@ -1756,7 +1727,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="703"
+            line="701"
             column="13"/>
     </issue>
 
@@ -1767,7 +1738,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="704"
+            line="702"
             column="13"/>
     </issue>
 
@@ -1778,7 +1749,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="705"
+            line="703"
             column="13"/>
     </issue>
 
@@ -1789,7 +1760,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="706"
+            line="704"
             column="13"/>
     </issue>
 
@@ -1800,7 +1771,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="707"
+            line="705"
             column="13"/>
     </issue>
 
@@ -1811,7 +1782,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="708"
+            line="706"
             column="13"/>
     </issue>
 
@@ -1822,7 +1793,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="709"
+            line="707"
             column="13"/>
     </issue>
 
@@ -1833,7 +1804,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="710"
+            line="708"
             column="13"/>
     </issue>
 
@@ -1844,7 +1815,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="711"
+            line="709"
             column="13"/>
     </issue>
 
@@ -1855,7 +1826,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="712"
+            line="710"
             column="13"/>
     </issue>
 
@@ -1866,7 +1837,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="713"
+            line="711"
             column="13"/>
     </issue>
 
@@ -1950,12 +1921,12 @@
     <issue
         id="TooManyViews"
         message="`activity_settings.xml` has more than 80 views, bad for performance"
-        errorLine1="                &lt;LinearLayout"
-        errorLine2="                 ~~~~~~~~~~~~">
+        errorLine1="            &lt;LinearLayout"
+        errorLine2="             ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_settings.xml"
-            line="639"
-            column="18"/>
+            line="646"
+            column="14"/>
     </issue>
 
     <issue
@@ -1998,7 +1969,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="487"
+            line="486"
             column="40"/>
     </issue>
 
@@ -2009,7 +1980,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="549"
+            line="547"
             column="36"/>
     </issue>
 
@@ -2020,7 +1991,7 @@
         errorLine2="                                   ~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="550"
+            line="548"
             column="36"/>
     </issue>
 
@@ -2031,7 +2002,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="550"
+            line="548"
             column="38"/>
     </issue>
 
@@ -2042,7 +2013,7 @@
         errorLine2="                                     ~~~~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="551"
+            line="549"
             column="38"/>
     </issue>
 
@@ -2053,7 +2024,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="557"
+            line="555"
             column="35"/>
     </issue>
 
@@ -2064,7 +2035,7 @@
         errorLine2="                                  ~~~~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="558"
+            line="556"
             column="35"/>
     </issue>
 
@@ -2089,7 +2060,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/api/ApiHandler.kt"
-            line="808"
+            line="753"
             column="24"/>
     </issue>
 
@@ -2100,7 +2071,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/api/ApiHandler.kt"
-            line="808"
+            line="753"
             column="24"/>
     </issue>
 
@@ -2157,17 +2128,6 @@
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
             line="1950"
             column="23"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val raw = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/service/MediaProjectionScreenshotter.kt"
-            line="203"
-            column="19"/>
     </issue>
 
     <issue
@@ -2232,7 +2192,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="472"
+            line="467"
             column="28"/>
     </issue>
 
@@ -2243,7 +2203,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="472"
+            line="467"
             column="28"/>
     </issue>
 
@@ -2254,7 +2214,7 @@
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="483"
+            line="478"
             column="32"/>
     </issue>
 
@@ -2265,7 +2225,7 @@
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="483"
+            line="478"
             column="32"/>
     </issue>
 
@@ -2276,7 +2236,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="497"
+            line="492"
             column="78"/>
     </issue>
 
@@ -2287,7 +2247,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="506"
+            line="501"
             column="78"/>
     </issue>
 
@@ -2298,7 +2258,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="925"
+            line="919"
             column="54"/>
     </issue>
 
@@ -2441,7 +2401,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/update/UpdateChecker.kt"
-            line="534"
+            line="519"
             column="9"/>
     </issue>
 
@@ -2452,7 +2412,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/update/UpdateChecker.kt"
-            line="544"
+            line="529"
             column="9"/>
     </issue>
 
@@ -2463,7 +2423,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/update/UpdateChecker.kt"
-            line="554"
+            line="539"
             column="9"/>
     </issue>
 
@@ -2639,7 +2599,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2261"
+            line="2257"
             column="50"/>
     </issue>
 
@@ -2650,7 +2610,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2261"
+            line="2257"
             column="51"/>
     </issue>
 
@@ -2661,7 +2621,7 @@
         errorLine2="                                                                       ~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2261"
+            line="2257"
             column="72"/>
     </issue>
 
@@ -2672,7 +2632,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="13"/>
     </issue>
 
@@ -2683,7 +2643,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="13"/>
     </issue>
 
@@ -2694,7 +2654,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="14"/>
     </issue>
 
@@ -2705,7 +2665,7 @@
         errorLine2="                                        ~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="41"/>
     </issue>
 
@@ -2716,7 +2676,7 @@
         errorLine2="                                                         ~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="58"/>
     </issue>
 
@@ -2727,7 +2687,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="75"/>
     </issue>
 
@@ -2738,7 +2698,7 @@
         errorLine2="                                                                                                 ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1255"
+            line="1249"
             column="98"/>
     </issue>
 
@@ -2749,7 +2709,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1256"
+            line="1250"
             column="17"/>
     </issue>
 
@@ -2760,7 +2720,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1256"
+            line="1250"
             column="18"/>
     </issue>
 

@@ -671,8 +671,6 @@ class MobilerunContentProvider : ContentProvider() {
         }
     }
 
-    private fun isDeviceAudioSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-
     private fun getAppVersion(): String {
         val appContext = context ?: return "unknown"
         return try {
