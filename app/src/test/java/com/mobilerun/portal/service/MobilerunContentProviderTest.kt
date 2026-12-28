@@ -435,62 +435,6 @@ class MobilerunContentProviderTest {
     }
 
     @Test
-    fun buildStreamSessionLimitResponse_reportsLimitAndRange() {
-        val configManager = mockk<ConfigManager>()
-        every { configManager.streamSessionLimit } returns 4
-
-        val result = buildStreamSessionLimitResponse(configManager) as ApiResponse.RawObject
-
-        assertEquals(4, result.json.getInt("limit"))
-        assertEquals(1, result.json.getInt("min"))
-        assertEquals(5, result.json.getInt("max"))
-    }
-
-    @Test
-    fun handleStreamSessionLimitInsert_storesLimitInRange() {
-        val configManager = mockk<ConfigManager>(relaxed = true)
-        val values = mockk<ContentValues>()
-        every { values.getAsInteger("limit") } returns 5
-
-        val result = handleStreamSessionLimitInsert(configManager, values)
-
-        assertEquals(ApiResponse.Success("Stream session limit set to 5"), result)
-        verify(exactly = 1) { configManager.setStreamSessionLimitWithNotification(5) }
-    }
-
-    @Test
-    fun handleStreamSessionLimitInsert_rejectsLimitOutOfRange() {
-        val configManager = mockk<ConfigManager>(relaxed = true)
-        val values = mockk<ContentValues>()
-
-        for (limit in listOf(0, 6, -1)) {
-            every { values.getAsInteger("limit") } returns limit
-
-            val result = handleStreamSessionLimitInsert(configManager, values)
-
-            assertEquals(ApiResponse.Error("limit must be between 1 and 5"), result)
-        }
-        verify(exactly = 0) { configManager.setStreamSessionLimitWithNotification(any()) }
-    }
-
-    @Test
-    fun handleStreamSessionLimitInsert_rejectsMissingLimit() {
-        val configManager = mockk<ConfigManager>(relaxed = true)
-        val values = mockk<ContentValues>()
-        every { values.getAsInteger("limit") } returns null
-
-        assertEquals(
-            ApiResponse.Error("Missing required integer field: limit"),
-            handleStreamSessionLimitInsert(configManager, values),
-        )
-        assertEquals(
-            ApiResponse.Error("Missing required integer field: limit"),
-            handleStreamSessionLimitInsert(configManager, null),
-        )
-        verify(exactly = 0) { configManager.setStreamSessionLimitWithNotification(any()) }
-    }
-
-    @Test
     fun handleSmsGatewayInsert_setsSwitch() {
         val configManager = mockk<ConfigManager>(relaxed = true)
         val values = mockk<ContentValues>()
@@ -527,61 +471,6 @@ class MobilerunContentProviderTest {
             handleSmsGatewayInsert(configManager, null),
         )
         verify(exactly = 0) { configManager.smsGatewayEnabled = any() }
-    }
-
-    @Test
-    fun handleDeviceAudioInsert_setsFlagAndReportsMissingPermission() {
-        val configManager = mockk<ConfigManager>(relaxed = true)
-        val values = mockk<ContentValues>()
-
-        every { values.getAsBoolean("enabled") } returns true
-        assertEquals(
-            ApiResponse.Success("Device audio set to true"),
-            handleDeviceAudioInsert(configManager, values, permissionGranted = true, supported = true),
-        )
-        assertEquals(
-            ApiResponse.Success("Device audio set to true; RECORD_AUDIO permission is missing"),
-            handleDeviceAudioInsert(configManager, values, permissionGranted = false, supported = true),
-        )
-        assertEquals(
-            ApiResponse.Success("Device audio set to true; device audio needs Android 10+"),
-            handleDeviceAudioInsert(configManager, values, permissionGranted = true, supported = false),
-        )
-        every { values.getAsBoolean("enabled") } returns false
-        assertEquals(
-            ApiResponse.Success("Device audio set to false"),
-            handleDeviceAudioInsert(configManager, values, permissionGranted = false, supported = true),
-        )
-
-        verifySequence {
-            configManager.deviceAudioEnabled = true
-            configManager.deviceAudioEnabled = true
-            configManager.deviceAudioEnabled = true
-            configManager.deviceAudioEnabled = false
-        }
-    }
-
-    @Test
-    fun handleDeviceAudioInsert_rejectsMissingEnabled() {
-        val configManager = mockk<ConfigManager>(relaxed = true)
-
-        assertEquals(
-            ApiResponse.Error("Missing required field: enabled"),
-            handleDeviceAudioInsert(configManager, null, permissionGranted = true, supported = true),
-        )
-        verify(exactly = 0) { configManager.deviceAudioEnabled = any() }
-    }
-
-    @Test
-    fun buildDeviceAudioStatus_reportsFlagPermissionAndSupport() {
-        val configManager = mockk<ConfigManager>()
-        every { configManager.deviceAudioEnabled } returns true
-
-        val json = (buildDeviceAudioStatus(configManager, permissionGranted = false, supported = true) as ApiResponse.RawObject).json
-
-        assertTrue(json.getBoolean("enabled"))
-        assertFalse(json.getBoolean("permissionGranted"))
-        assertTrue(json.getBoolean("supported"))
     }
 
     @Test

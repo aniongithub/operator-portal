@@ -110,15 +110,11 @@ class OverlayManager(private val context: Context) {
 
     private fun getStatusBarHeightFromInsets(): Int {
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val metrics = windowManager.currentWindowMetrics
-                val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.systemBars()
-                )
-                -insets.top  // Negative to shift upward
-            } else {
-                getStatusBarHeightFromResources()  // Fallback
-            }
+            val metrics = windowManager.currentWindowMetrics
+            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars()
+            )
+            -insets.top
         } catch (e: Exception) {
             Log.e(TAG, "Error getting insets-based offset: ${e.message}", e)
             getStatusBarHeightFromResources()  // Fallback to resource method
@@ -200,8 +196,8 @@ class OverlayManager(private val context: Context) {
             )
             params.gravity = Gravity.TOP or Gravity.START
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) 
-                params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            params.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             
             
             handler.post {

@@ -204,11 +204,7 @@ class MobilerunKeyboardIME : InputMethodService() {
         return result
     }
 
-    private fun shouldUseMainThreadClipboardAccess(): Boolean {
-        return Build.VERSION.SDK_INT > 0 &&
-            Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1 &&
-            Looper.myLooper() == null
-    }
+    private fun shouldUseMainThreadClipboardAccess(): Boolean = false
 
     override fun onCreateInputView(): View {
         Log.d(TAG, "onCreateInputView called")

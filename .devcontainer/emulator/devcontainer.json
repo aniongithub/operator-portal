@@ -1,0 +1,13 @@
+{
+  "name": "Portal headless Android conformance",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "portal-emulator",
+  "workspaceFolder": "/workspaces/operator-portal",
+  "remoteUser": "vscode",
+  "shutdownAction": "stopCompose",
+  "containerEnv": {
+    "ANDROID_HOME": "/opt/android-sdk",
+    "ANDROID_SDK_ROOT": "/opt/android-sdk",
+    "GRADLE_USER_HOME": "/home/vscode/.gradle-cache"
+  }
+}

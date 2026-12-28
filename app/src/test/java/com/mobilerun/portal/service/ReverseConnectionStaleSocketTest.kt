@@ -104,20 +104,6 @@ class ReverseConnectionStaleSocketTest {
         assertTrue(frames.isEmpty())
     }
 
-    @Test
-    fun signalingQueuedWhenItsSocketIsReplaced_stillRunsWithoutReplyingOnTheNewSocket() {
-        val (signaling, release) = blockedExecutor()
-        setField("signalingExecutor", signaling)
-
-        receive(client, request(4, "webrtc/ice"))
-        val newClient = replaceSocket()
-        release.countDown()
-        signaling.submit {}.get(5, TimeUnit.SECONDS)
-
-        verify(exactly = 1) { dispatcher.dispatch("webrtc/ice", any(), any(), any()) }
-        verify(exactly = 0) { newClient.send(any<String>()) }
-    }
-
     /** A reconnect: the old socket is closed and a new one becomes current. */
     private fun replaceSocket(): WebSocketClient {
         every { client.isOpen } returns false

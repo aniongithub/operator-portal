@@ -49,7 +49,7 @@ Fill these at test time. Do not hardcode local paths, emulator serials, Android 
 
 - Never print API keys, bearer tokens, service keys, or their base64 forms.
 - Redact secrets in command output, log snippets, and artifact summaries.
-- MediaProjection prompt behavior requires screenshot or live UI confirmation plus log evidence.
+- Screenshot checks require AccessibilityService and Android 11 / API 30 or newer.
 - Write artifacts under `<artifact-dir>` and keep repo-tracked files unchanged during release verification.
 
 ## Optional Checks

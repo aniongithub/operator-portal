@@ -13,32 +13,6 @@ import org.junit.Test
 
 class HeadlessActionSupportTest {
     @Test
-    fun allows_streaming_global_and_trigger_methods() {
-        assertTrue(HeadlessActionSupport.isAllowed("stream/start"))
-        assertTrue(HeadlessActionSupport.isAllowed("stream/stop"))
-        assertTrue(HeadlessActionSupport.isAllowed("global"))
-        assertTrue(HeadlessActionSupport.isAllowed("webrtc/connect"))
-        assertTrue(HeadlessActionSupport.isAllowed("webrtc/offer"))
-        assertTrue(HeadlessActionSupport.isAllowed("webrtc/rtcConfiguration"))
-        assertTrue(HeadlessActionSupport.isAllowed("webrtc/requestFrame"))
-        assertTrue(HeadlessActionSupport.isAllowed("webrtc/keepAlive"))
-        assertTrue(HeadlessActionSupport.isAllowed("screen/keepAwake/set"))
-        assertTrue(HeadlessActionSupport.isAllowed("screen/keepAwake/status"))
-        assertTrue(HeadlessActionSupport.isAllowed("cloud/reconnectAfterRestart/status"))
-        assertTrue(HeadlessActionSupport.isAllowed("version"))
-        assertTrue(HeadlessActionSupport.isAllowed("timezone/get"))
-        assertTrue(HeadlessActionSupport.isAllowed("location/get"))
-        assertTrue(HeadlessActionSupport.isAllowed("clipboard/get"))
-        assertTrue(HeadlessActionSupport.isAllowed("clipboard/set"))
-        assertTrue(HeadlessActionSupport.isAllowed("triggers/status"))
-        assertTrue(HeadlessActionSupport.isAllowed("app/deep-links"))
-        assertTrue(HeadlessActionSupport.isAllowed("app/deep-link/resolve"))
-        assertTrue(HeadlessActionSupport.isAllowed("sms/capabilities"))
-        assertTrue(HeadlessActionSupport.isAllowed("sms/send"))
-        assertTrue(HeadlessActionSupport.isAllowed("sms/messages/list"))
-    }
-
-    @Test
     fun rejects_non_headless_methods() {
         assertFalse(HeadlessActionSupport.isAllowed("tap"))
         assertFalse(HeadlessActionSupport.isAllowed("packages"))

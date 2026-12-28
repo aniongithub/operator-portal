@@ -194,15 +194,11 @@
     <string name="event_filters_header">EVENT FILTERS</string>
     <string name="notifications_label">Notifications</string>
     <string name="push_system_notifications_label">Push system notifications</string>
-    <string name="screen_share_auto_accept_description">Automatically grant screen share and Portal\'s Record audio prompt</string>
     <string name="media_projection_auto_accept_failed">Screen share auto-accept failed. Please accept manually.</string>
     <string name="install_auto_accept_label">Auto-accept App Installs</string>
     <string name="install_auto_accept_description">Automatically confirm install prompts</string>
     <string name="keep_screen_awake_label">Keep Screen Awake</string>
     <string name="keep_screen_awake_description">Hold the display awake and recover from OEM screen locks</string>
-    <string name="stream_session_limit_label">Max Concurrent Streams</string>
-    <string name="stream_session_limit_description">Viewers that can watch the screen at once (%1$d–%2$d)</string>
-    <string name="stream_session_limit_invalid">Enter %1$d–%2$d</string>
     <string name="keep_screen_awake_notification_title">Keep Screen Awake</string>
     <string name="keep_screen_awake_notification_text">Monitoring the device to prevent screen sleep</string>
     <string name="keep_screen_awake_notification_stop">Stop</string>
@@ -222,9 +218,6 @@
     <string name="install_unknown_apps_description">Allow installing APK files</string>
     <string name="unrestricted_battery_label">Unrestricted Battery</string>
     <string name="unrestricted_battery_description">Keep local servers reachable in the background</string>
-    <string name="device_audio_label">Device Audio</string>
-    <string name="device_audio_description">Stream media and game audio with the screen. Calls, notifications, ringtones, alarms, system sounds and apps that block capture stay silent.</string>
-    <string name="device_audio_unsupported">Requires Android 10+</string>
     <string name="sms_gateway_label">SMS Gateway</string>
     <string name="sms_gateway_description">Allow API clients to send and read SMS</string>
     <string name="sms_permission_send">Send</string>
@@ -540,7 +533,6 @@
     <string name="settings_allow_reading_notifications">Allow reading notifications</string>
     <string name="settings_allow_system_notifications">Allow system notifications</string>
     <string name="trigger_editor_app_filter">App filter</string>
-    <string name="settings_auto_accept_screen_share">Auto-accept Screen Share</string>
     <string name="settings_language">Language</string>
     <string name="settings_app_language">App language</string>
     <string name="language_name_english">English</string>

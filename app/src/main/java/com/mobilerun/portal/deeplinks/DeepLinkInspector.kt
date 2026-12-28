@@ -249,8 +249,7 @@ class DeepLinkInspector(
         put("children", JSONArray(element.children.map(::elementJson)))
     }
 
-    @Suppress("DEPRECATION")
-    private fun versionCode(info: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+    private fun versionCode(info: PackageInfo): Long = info.longVersionCode
 
     private companion object {
         val PACKAGE_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*")

@@ -62,8 +62,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         private const val MIN_ELEMENT_SIZE = 5
         private const val TOAST_DEBOUNCE_MS = 60_000L
         private const val AUTO_ACCEPT_FAILURE_TOAST_DEBOUNCE_MS = 10_000L
-        private const val RECORD_AUDIO_RECHECK_MS = 250L
-        private const val MAX_RECORD_AUDIO_RECHECKS = 20
         private const val LOCAL_WS_NOTIFICATION_CHANNEL_ID = "local_ws_connection_channel"
         private const val LOCAL_WS_NOTIFICATION_ID = 2003
         internal const val VISIBLE_ELEMENTS_STALE_GRACE_MS = 750L
@@ -217,8 +215,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     private var lastWebSocketServerToastAtMs = 0L
     private var lastAutoAcceptFailureToastAtMs = 0L
     private val portalAppLabel by lazy { packageManager.getApplicationLabel(applicationInfo).toString() }
-    private val recordAudioRecheck = Runnable { autoAcceptRecordAudio() }
-    private var recordAudioRechecks = 0
 
     // Servers
     // TODO Make nullable
@@ -299,10 +295,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_2_FINGER_PASSTHROUGH
             }
-            // Lets Skydive type into the focused field without switching the user's keyboard.
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                flags = flags or AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR
-            }
         }
 
         applyConfiguration()
@@ -351,31 +343,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
             }
         }
 
-        // Auto-accept MediaProjection dialog (only when reverse connection is active and setting is enabled)
-        if (MediaProjectionAutoAccept.isMediaProjectionDialog(event, eventClassName) &&
-            ReverseConnectionService.getInstance() != null &&
-            configManager.screenShareAutoAcceptEnabled &&
-            AutoAcceptGate.isMediaProjectionArmed()
-        ) {
-            val rootNode = rootInActiveWindow
-            if (rootNode != null) {
-                try {
-                    val result = MediaProjectionAutoAccept.tryAutoAccept(rootNode, eventClassName)
-                    if (result is MediaProjectionAutoAccept.AutoAcceptResult.Failed) {
-                        showAutoAcceptFailedToastIfEnoughTimeIsPassed()
-                    }
-                } finally {
-                    rootNode.recycle()
-                }
-            }
-        }
-
-        // Auto-accept Portal's own Record audio prompt (same setting as screen share)
-        if (RecordAudioAutoAccept.isPermissionDialog(event, eventClassName)) {
-            recordAudioRechecks = 0
-            autoAcceptRecordAudio()
-        }
-
         if (PackageInstallerAutoAccept.isInstallDialog(event, eventClassName) &&
             configManager.installAutoAcceptEnabled &&
             AutoAcceptGate.isInstallArmed()
@@ -405,16 +372,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         refreshScreenBounds()
         clearVisibleElementSnapshot()
         refreshVisibleElements()
-    }
-
-    @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
-    override fun onCreateInputMethod(): android.accessibilityservice.InputMethod =
-        com.mobilerun.portal.skydive.Typist.Connection(this).also { com.mobilerun.portal.skydive.Typist.connection = it }
-
-    private fun endSkydive() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            com.mobilerun.portal.skydive.SkydiveService.accessibilityLost()
-        }
     }
 
     // Periodic update runnable
@@ -603,15 +560,8 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
     private fun refreshScreenBounds(): Rect {
         val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val bounds = windowManager.currentWindowMetrics.bounds
-            updateScreenBounds(screenBounds, bounds.width(), bounds.height())
-        } else {
-            val metrics = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealMetrics(metrics)
-            updateScreenBounds(screenBounds, metrics.widthPixels, metrics.heightPixels)
-        }
+        val bounds = windowManager.currentWindowMetrics.bounds
+        updateScreenBounds(screenBounds, bounds.width(), bounds.height())
         return Rect(screenBounds)
     }
 
@@ -791,12 +741,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
                     val id = ElementNode.createId(rect, className.substringAfterLast('.'), displayText)
 
-                    val nodeCopy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        AccessibilityNodeInfo(node)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        AccessibilityNodeInfo.obtain(node)
-                    }
+                    val nodeCopy = AccessibilityNodeInfo(node)
                     currentElement = ElementNode(
                         nodeCopy,
                         Rect(rect),
@@ -1243,38 +1188,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     }
 
     // A cold prompt can send its last event before its buttons are visible, so re-check for a while.
-    private fun autoAcceptRecordAudio() {
-        mainHandler.removeCallbacks(recordAudioRecheck)
-        if (!configManager.screenShareAutoAcceptEnabled || !AutoAcceptGate.isRecordAudioArmed()) return
-        val rootNode = rootInActiveWindow ?: return
-        val result = try {
-            RecordAudioAutoAccept.tryAutoAccept(rootNode, portalAppLabel)
-        } finally {
-            rootNode.recycle()
-        }
-        if (result == RecordAudioAutoAccept.AutoAcceptResult.NotReady &&
-            recordAudioRechecks++ < MAX_RECORD_AUDIO_RECHECKS
-        ) {
-            mainHandler.postDelayed(recordAudioRecheck, RECORD_AUDIO_RECHECK_MS)
-        }
-    }
-
-    private fun showAutoAcceptFailedToastIfEnoughTimeIsPassed() {
-        val now = SystemClock.elapsedRealtime()
-        if (lastAutoAcceptFailureToastAtMs == 0L ||
-            now - lastAutoAcceptFailureToastAtMs >= AUTO_ACCEPT_FAILURE_TOAST_DEBOUNCE_MS
-        ) {
-            lastAutoAcceptFailureToastAtMs = now
-            mainHandler.post {
-                Toast.makeText(
-                    this@MobilerunAccessibilityService,
-                    getString(R.string.media_projection_auto_accept_failed),
-                    Toast.LENGTH_LONG,
-                ).show()
-            }
-        }
-    }
-
     private fun stopWebSocketServer() {
         try {
             websocketServer?.stopSafely()
@@ -1469,9 +1382,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
     //
     // Dispatch by API level:
     //   API 30+: AccessibilityService.takeScreenshot() (fast path)
-    //   API 26-29: MediaProjectionScreenshotter — which in turn delegates to
-    //     WebRtcManager.captureStreamFrame() if a stream is already active
-    //     (a second MediaProjection cannot run concurrently with the streamer's).
     fun takeScreenshotBase64(hideOverlay: Boolean = true): CompletableFuture<String> {
         val future = CompletableFuture<String>()
 
@@ -1511,41 +1421,7 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         wasOverlayDrawingEnabled: Boolean,
         hideOverlay: Boolean,
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            performAccessibilityScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
-        } else {
-            performMediaProjectionScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
-        }
-    }
-
-    private fun performMediaProjectionScreenshot(
-        future: CompletableFuture<String>,
-        wasOverlayDrawingEnabled: Boolean,
-        hideOverlay: Boolean,
-    ) {
-        try {
-            val fallback = MediaProjectionScreenshotter.getInstance(this).capture()
-            fallback.whenComplete { result, error ->
-                try {
-                    val value = when {
-                        error != null -> "error: ${error.message}"
-                        result != null -> result
-                        else -> "error: empty_result"
-                    }
-                    future.complete(value)
-                } finally {
-                    if (hideOverlay) {
-                        overlayManager.setDrawingEnabled(wasOverlayDrawingEnabled)
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error starting MediaProjection screenshot", e)
-            future.complete("error: Failed to take screenshot: ${e.message}")
-            if (hideOverlay) {
-                overlayManager.setDrawingEnabled(wasOverlayDrawingEnabled)
-            }
-        }
+        performAccessibilityScreenshot(future, wasOverlayDrawingEnabled, hideOverlay)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -1602,7 +1478,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
         // connection is gone, and release the read-gate thread. (Do NOT do this
         // in onInterrupt — interrupt is not an unbind.)
         Log.d(TAG, "Accessibility service unbound")
-        endSkydive()
         if (instance === this) {
             instance = null
             connectedState.value = false
@@ -1613,8 +1488,6 @@ class MobilerunAccessibilityService : AccessibilityService(), ConfigManager.Conf
 
     override fun onDestroy() {
         super.onDestroy()
-        endSkydive()
-        mainHandler.removeCallbacks(recordAudioRecheck)
         stopPeriodicUpdates()
         stopSocketServer()
         stopWebSocketServer()

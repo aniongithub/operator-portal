@@ -33,6 +33,8 @@ import org.json.JSONObject
 import java.io.InputStream
 import android.content.pm.PackageInstaller
 import android.app.PendingIntent
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
@@ -46,24 +48,15 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import androidx.core.net.toUri
-import com.mobilerun.portal.service.ScreenCaptureService
-import com.mobilerun.portal.service.CaptureSizing
-import com.mobilerun.portal.streaming.WebRtcManager
+import androidx.core.app.NotificationCompat
 import com.mobilerun.portal.keepalive.KeepAliveController
 import com.mobilerun.portal.keepalive.KeepAliveStartupException
-import org.webrtc.IceCandidate
-import org.webrtc.PeerConnection
 import com.mobilerun.portal.service.AutoAcceptGate
 import com.mobilerun.portal.service.FileOperations
-import com.mobilerun.portal.service.ReverseConnectionService
 import com.mobilerun.portal.service.buildReconnectAfterRestartStatus
 import com.mobilerun.portal.service.setReconnectAfterRestart
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import androidx.core.app.NotificationCompat
 import com.mobilerun.portal.state.AppVisibilityTracker
 import com.mobilerun.portal.ui.PermissionDialogActivity
-import com.mobilerun.portal.ui.ScreenCaptureActivity
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.Locale
@@ -87,7 +80,6 @@ class ApiHandler(
         private const val INSTALL_FREE_SPACE_MARGIN_BYTES = 200L * 1024 * 1024 // 200 MiB
         private const val INSTALL_UI_DELAY_MS = 1000L
         private const val MAX_ERROR_BODY_SIZE = 2048
-        private const val STREAM_START_NOTIFICATION_ID = 3001
         private const val ENABLE_UI_STOP_FALLBACK = true
         private const val FORCE_STOP_SCREEN_READY_TIMEOUT_MS = 5000L
         private const val ACCESSIBILITY_SERVICE_NOT_AVAILABLE = "Accessibility service not available"
@@ -122,50 +114,6 @@ class ApiHandler(
     }
     val applicationContext: Context
         get() = context.applicationContext
-
-    private data class CaptureSizeSelection(
-        val width: Int,
-        val height: Int,
-        val auto: Boolean,
-        val maxWidth: Int? = null,
-        val maxHeight: Int? = null,
-    ) {
-        fun resolve(context: Context): Pair<Int, Int> =
-            when {
-                maxWidth != null && maxHeight != null ->
-                    CaptureSizing.deriveCapCaptureSize(context, maxWidth, maxHeight)
-                auto -> CaptureSizing.deriveAutoCaptureSize(context)
-                else -> Pair(width, height)
-            }
-    }
-
-    /**
-     * A `maxWidth`/`maxHeight` pair activates bounding-box mode and takes
-     * precedence over `width`/`height`. The pair must be fully present and
-     * positive; a partial pair or non-positive value is treated as absent
-     * and falls through to the legacy explicit/auto behavior.
-     */
-    private fun selectCaptureSize(params: JSONObject): CaptureSizeSelection {
-        val maxWidth = params.optInt("maxWidth", 0)
-        val maxHeight = params.optInt("maxHeight", 0)
-        if (maxWidth > 0 && maxHeight > 0) {
-            return CaptureSizeSelection(
-                width = CaptureSizing.DEFAULT_CAPTURE_WIDTH,
-                height = CaptureSizing.DEFAULT_CAPTURE_HEIGHT,
-                auto = false,
-                maxWidth = maxWidth,
-                maxHeight = maxHeight,
-            )
-        }
-
-        return CaptureSizeSelection(
-            width = params.optInt("width", CaptureSizing.DEFAULT_CAPTURE_WIDTH)
-                .coerceIn(CaptureSizing.CAPTURE_WIDTH_MIN, CaptureSizing.CAPTURE_WIDTH_MAX),
-            height = params.optInt("height", CaptureSizing.DEFAULT_CAPTURE_HEIGHT)
-                .coerceIn(CaptureSizing.CAPTURE_HEIGHT_MIN, CaptureSizing.CAPTURE_HEIGHT_MAX),
-            auto = !params.has("width") && !params.has("height"),
-        )
-    }
 
     private fun getAvailableInternalBytes(): Long? {
         return try {
@@ -362,13 +310,7 @@ class ApiHandler(
                     obj.put("label", label)
                     obj.put("versionName", pkgInfo.versionName ?: JSONObject.NULL)
 
-                    val versionCode =
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                            pkgInfo.longVersionCode
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pkgInfo.versionCode.toLong()
-                        }
+                    val versionCode = pkgInfo.longVersionCode
                     obj.put("versionCode", versionCode)
 
                     val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
@@ -527,15 +469,11 @@ class ApiHandler(
         return result
     }
 
-    private fun shouldUseMainThreadClipboardAccess(): Boolean {
-        return Build.VERSION.SDK_INT > 0 &&
-            Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1 &&
-            Looper.myLooper() == null
-    }
+    private fun shouldUseMainThreadClipboardAccess(): Boolean = false
 
     /**
      * Helper to check if MobilerunKeyboardIME is both available and selected as the system default.
-     * Matches the pattern used in ScrcpyControlChannel.
+     * Keeps key-event dispatch serialized with other accessibility operations.
      */
     private fun isKeyboardImeActiveAndSelected(): Boolean {
         if (!MobilerunKeyboardIME.isAvailable()) return false
@@ -2073,275 +2011,6 @@ class ApiHandler(
         return ApiResponse.RawObject(summary)
     }
 
-    fun startStream(params: JSONObject): ApiResponse {
-        val captureSize = selectCaptureSize(params)
-        val fps = params.optInt("fps", 30).coerceIn(1, 60)
-        val sessionId = params.optString("sessionId").trim()
-        if (sessionId.isEmpty()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val waitForOffer = params.optBoolean("waitForOffer", false)
-        val manager = WebRtcManager.getInstance(context)
-        manager.setStreamRequestId(sessionId)
-        ReverseConnectionService.getInstance()?.let { manager.setReverseConnectionService(it) }
-        params.optJSONArray("iceServers")?.let {
-            manager.setPendingIceServers(parseIceServers(it))
-        }
-
-        if (manager.isCaptureActive()) {
-            return try {
-                val (width, height) = captureSize.resolve(context)
-                manager.startStreamWithExistingCapture(
-                    width = width,
-                    height = height,
-                    fps = fps,
-                    sessionId = sessionId,
-                    waitForOffer = waitForOffer,
-                )
-                ApiResponse.Success("reusing_capture")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to reuse active capture", e)
-                ApiResponse.Error("stream_restart_failed: ${e.message}")
-            }
-        }
-
-        val intent =
-            Intent(context, ScreenCaptureActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(ScreenCaptureActivity.EXTRA_MODE, ScreenCaptureActivity.MODE_STREAM)
-                putExtra(ScreenCaptureActivity.EXTRA_AUTO_CAPTURE_SIZE, captureSize.auto)
-                captureSize.maxWidth?.let {
-                    putExtra(ScreenCaptureActivity.EXTRA_MAX_WIDTH, it)
-                }
-                captureSize.maxHeight?.let {
-                    putExtra(ScreenCaptureActivity.EXTRA_MAX_HEIGHT, it)
-                }
-                putExtra(ScreenCaptureService.EXTRA_WIDTH, captureSize.width)
-                putExtra(ScreenCaptureService.EXTRA_HEIGHT, captureSize.height)
-                putExtra(ScreenCaptureService.EXTRA_FPS, fps)
-                putExtra(ScreenCaptureService.EXTRA_WAIT_FOR_OFFER, waitForOffer)
-            }
-
-        try {
-            context.startActivity(intent)
-            return ApiResponse.Success("prompting_user")
-        } catch (e: Exception) {
-            Log.w(
-                TAG,
-                "Failed to start ScreenCaptureActivity directly: ${e.message}. Trying notification trampoline."
-            )
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val notificationPermission =
-                    context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                if (notificationPermission != PackageManager.PERMISSION_GRANTED) {
-                    Log.e(
-                        TAG,
-                        "POST_NOTIFICATIONS permission not granted, opening app notification settings"
-                    )
-
-                    try {
-                        val settingsIntent =
-                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                putExtra(
-                                    android.provider.Settings.EXTRA_APP_PACKAGE,
-                                    context.packageName
-                                )
-                            }
-                        context.startActivity(settingsIntent)
-                    } catch (settingsEx: Exception) {
-                        Log.e(TAG, "Failed to open notification settings: ${settingsEx.message}")
-                    }
-
-                    manager.setStreamRequestId(null)
-                    return ApiResponse.Error("stream_start_failed: Notification permission required. Please enable notifications and try again.")
-                }
-            }
-
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-
-            val channelId = "stream_start_channel"
-            val channel = NotificationChannel(
-                channelId,
-                "Start Streaming",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            val notificationManager = context.getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(channel)
-
-            val notification = NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("Start Screen Streaming")
-                .setContentText("Tap to allow cloud screen sharing")
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .build()
-
-            notificationManager.notify(STREAM_START_NOTIFICATION_ID, notification)
-
-            return ApiResponse.Success("waiting_for_user_notification_tap")
-        }
-    }
-
-    fun stopStream(sessionId: String, graceful: Boolean = false): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val manager = WebRtcManager.getInstance(context)
-        if (!manager.isCurrentSession(sessionId)) {
-            Log.i(TAG, "stream/stop ignored for inactive sessionId=$sessionId")
-            return ApiResponse.Success("Already stopped")
-        }
-        if (graceful) {
-            manager.stopStream(sessionId)
-            return ApiResponse.Success("Stop stream requested")
-        }
-
-        manager.stopStream(sessionId)
-        return ApiResponse.Success("Stop stream requested")
-    }
-
-    fun connectWebRtc(params: JSONObject): ApiResponse {
-        val sessionId = params.optString("sessionId").trim()
-        if (sessionId.isEmpty()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val captureSize = selectCaptureSize(params)
-        val fps = params.optInt("fps", 30).coerceIn(1, 60)
-
-        val manager = WebRtcManager.getInstance(context)
-        manager.setStreamRequestId(sessionId)
-        ReverseConnectionService.getInstance()?.let { manager.setReverseConnectionService(it) }
-        params.optJSONArray("iceServers")?.let { iceArray ->
-            try {
-                manager.setPendingIceServers(parseIceServers(iceArray))
-            } catch (e: Exception) {
-                Log.e(TAG, "invalid iceServers in webrtc/connect", e)
-                return ApiResponse.Error("invalid_ice_servers: ${e.message}")
-            }
-        }
-
-        return try {
-            if (manager.isCaptureActive()) {
-                val (width, height) = captureSize.resolve(context)
-                manager.startStreamWithExistingCapture(
-                    width = width,
-                    height = height,
-                    fps = fps,
-                    sessionId = sessionId,
-                    waitForOffer = true,
-                )
-                ApiResponse.Success("reusing_capture")
-            } else {
-                val startParams = JSONObject(params.toString()).apply {
-                    put("waitForOffer", true)
-                }
-                startStream(startParams)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "webrtc/connect failed", e)
-            ApiResponse.Error("webrtc_connect_failed: ${e.message}")
-        }
-    }
-
-    fun requestKeyFrame(): ApiResponse {
-        val manager = WebRtcManager.getInstance(context)
-        manager.requestKeyFrame()
-        return ApiResponse.Success("Keyframe requested")
-    }
-
-    fun handleWebRtcAnswer(sdp: String, sessionId: String): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val manager = WebRtcManager.getInstance(context)
-        if (!manager.isCurrentSession(sessionId)) {
-            return ApiResponse.Error("No active stream for sessionId=$sessionId")
-        }
-
-        manager.handleAnswer(sdp, sessionId)
-        return ApiResponse.Success("SDP Answer processed")
-    }
-
-    fun handleWebRtcIce(
-        candidateSdp: String,
-        sdpMid: String,
-        sdpMLineIndex: Int,
-        sessionId: String,
-    ): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val manager = WebRtcManager.getInstance(context)
-        if (!manager.isCurrentSession(sessionId)) {
-            return ApiResponse.Error("No active stream for sessionId=$sessionId")
-        }
-
-        manager.handleIceCandidate(
-            IceCandidate(sdpMid, sdpMLineIndex, candidateSdp),
-            sessionId,
-        )
-        return ApiResponse.Success("ICE Candidate processed")
-    }
-
-    fun handleWebRtcOffer(sdp: String, sessionId: String): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        val manager = WebRtcManager.getInstance(context)
-        if (!manager.isCurrentSession(sessionId)) {
-            return ApiResponse.Error("No active stream for sessionId=$sessionId")
-        }
-
-        manager.handleOffer(sdp, sessionId)
-        return ApiResponse.Success("SDP Offer processed, answer will be sent")
-    }
-
-    fun handleWebRtcRtcConfiguration(params: JSONObject): ApiResponse {
-        val sessionId = params.optString("sessionId").trim()
-        if (sessionId.isEmpty()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-
-        val connectResult = connectWebRtc(params)
-        if (connectResult is ApiResponse.Error) {
-            return connectResult
-        }
-
-        val iceServersJson = params.optJSONArray("iceServers") ?: JSONArray()
-        return ApiResponse.Success(
-            JSONObject().apply {
-                put(
-                    "rtcConfiguration",
-                    JSONObject().apply { put("iceServers", iceServersJson) },
-                )
-            },
-        )
-    }
-
-    fun handleWebRtcRequestFrame(sessionId: String): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        WebRtcManager.getInstance(context).handleRequestFrame(sessionId)
-        return ApiResponse.Success("request_frame_ack")
-    }
-
-    fun handleWebRtcKeepAlive(sessionId: String): ApiResponse {
-        if (sessionId.isBlank()) {
-            return ApiResponse.Error("Missing required param: 'sessionId'")
-        }
-        WebRtcManager.getInstance(context).handleKeepAlive(sessionId)
-        return ApiResponse.Success("keep_alive_ack")
-    }
-
     fun setScreenKeepAwakeEnabled(enabled: Boolean): ApiResponse {
         return try {
             KeepAliveController.setEnabled(context, enabled)
@@ -2360,12 +2029,7 @@ class ApiHandler(
     fun getReconnectAfterRestartStatus(): ApiResponse =
         buildReconnectAfterRestartStatus(ConfigManager.getInstance(context))
 
-    private fun fileOperationsUnavailableResponse(): ApiResponse? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return null
-        return ApiResponse.Error(
-            "File operations are only supported on Android 11+ in this compatibility tier"
-        )
-    }
+    private fun fileOperationsUnavailableResponse(): ApiResponse? = null
 
     fun listFiles(path: String): ApiResponse {
         fileOperationsUnavailableResponse()?.let { return it }
@@ -2496,24 +2160,6 @@ class ApiHandler(
         )
     }
 
-    private fun parseIceServers(json: JSONArray): List<PeerConnection.IceServer> {
-        return (0 until json.length()).map { i ->
-            val obj = json.getJSONObject(i)
-            val urlsArray = obj.getJSONArray("urls")
-            val urls = (0 until urlsArray.length()).map { urlsArray.getString(it) }
-            if (urls.isEmpty()) {
-                throw IllegalArgumentException("ICE server at index $i has empty urls array")
-            }
-            PeerConnection.IceServer.builder(urls)
-                .setUsername(obj.optString("username", ""))
-                .setPassword(obj.optString("credential", ""))
-                .createIceServer()
-        }
-    }
-
-    /**
-     * Shows a dialog prompting the user to enable "Install unknown apps" permission.
-     */
     private fun showInstallPermissionDialog() {
         try {
             val intent = PermissionDialogActivity.createInstallPermissionIntent(context)

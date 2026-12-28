@@ -2,12 +2,14 @@ package com.mobilerun.portal.service
 
 import android.content.ContentValues
 import android.util.Log
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import org.json.JSONObject
 import com.mobilerun.portal.config.ConfigManager
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
@@ -67,7 +69,11 @@ class SocketServer(
                 java.util.concurrent.ArrayBlockingQueue(HANDLER_QUEUE_CAPACITY),
                 java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
             )
-            serverSocket = ServerSocket(port).apply { soTimeout = ACCEPT_TIMEOUT_MS }
+            serverSocket = ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress(LocalTransportSecurity.bindAddress(BuildConfig.LOCAL_ONLY), port))
+                soTimeout = ACCEPT_TIMEOUT_MS
+            }
             isRunning.set(true)
 
             // Accept on a DEDICATED thread, never on the handler pool, so handlers
@@ -195,9 +201,7 @@ class SocketServer(
                     line = readHttpLine(inputStream)
                 }
 
-                // Validate Auth Token (Skip for ping, but safer to require for all because of ping attacks)
-                // For now, /ping without auth for easier connectivity checks
-                if (path != "/ping" && authToken != configManager.authToken) {
+                if (!LocalTransportSecurity.tokenMatches(authToken, configManager.authToken)) {
                     sendErrorResponse(outputStream, HTTP_STATUS_UNAUTHORIZED, UNAUTHORIZED)
                     return
                 }

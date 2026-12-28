@@ -15,6 +15,7 @@ import android.os.Build
 import android.util.Base64
 import android.util.Log
 import androidx.core.net.toUri
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.config.CloudTokenNormalizer
@@ -187,10 +188,12 @@ internal fun handleWebSocketServerToggleInsert(
             } else {
                 configManager.websocketPort = port
             }
+
         }
         if (!wasEnabled) {
             configManager.setWebSocketEnabledWithNotification(true)
         }
+
     } else {
         if (wasEnabled) {
             configManager.setWebSocketEnabledWithNotification(false)
@@ -202,31 +205,6 @@ internal fun handleWebSocketServerToggleInsert(
     return ApiResponse.Success("WebSocket server ${if (enabled) "enabled" else "disabled"} on port $port")
 }
 
-internal fun buildStreamSessionLimitResponse(configManager: ConfigManager): ApiResponse {
-    return ApiResponse.RawObject(
-        JSONObject().apply {
-            put("limit", configManager.streamSessionLimit)
-            put("min", ConfigManager.MIN_STREAM_SESSION_LIMIT)
-            put("max", ConfigManager.MAX_STREAM_SESSION_LIMIT)
-        },
-    )
-}
-
-internal fun handleStreamSessionLimitInsert(
-    configManager: ConfigManager,
-    values: ContentValues?,
-): ApiResponse {
-    val min = ConfigManager.MIN_STREAM_SESSION_LIMIT
-    val max = ConfigManager.MAX_STREAM_SESSION_LIMIT
-    val limit = values?.getAsInteger("limit")
-        ?: return ApiResponse.Error("Missing required integer field: limit")
-    if (limit !in min..max) {
-        return ApiResponse.Error("limit must be between $min and $max")
-    }
-    configManager.setStreamSessionLimitWithNotification(limit)
-    return ApiResponse.Success("Stream session limit set to $limit")
-}
-
 internal fun handleSmsGatewayInsert(
     configManager: ConfigManager,
     values: ContentValues?,
@@ -235,38 +213,6 @@ internal fun handleSmsGatewayInsert(
         ?: return ApiResponse.Error("Missing required field: enabled")
     configManager.smsGatewayEnabled = enabled
     return ApiResponse.Success("SMS gateway set to $enabled")
-}
-
-internal fun buildDeviceAudioStatus(
-    configManager: ConfigManager,
-    permissionGranted: Boolean,
-    supported: Boolean,
-): ApiResponse =
-    ApiResponse.RawObject(
-        JSONObject().apply {
-            put("enabled", configManager.deviceAudioEnabled)
-            put("permissionGranted", permissionGranted)
-            put("supported", supported)
-        },
-    )
-
-// Sets the flag only; RECORD_AUDIO is never requested from here.
-internal fun handleDeviceAudioInsert(
-    configManager: ConfigManager,
-    values: ContentValues?,
-    permissionGranted: Boolean,
-    supported: Boolean,
-): ApiResponse {
-    val enabled = values?.getAsBoolean("enabled")
-        ?: return ApiResponse.Error("Missing required field: enabled")
-    configManager.deviceAudioEnabled = enabled
-    val note = when {
-        !enabled -> ""
-        !supported -> "; device audio needs Android 10+"
-        !permissionGranted -> "; RECORD_AUDIO permission is missing"
-        else -> ""
-    }
-    return ApiResponse.Success("Device audio set to $enabled$note")
 }
 
 internal fun handleReconnectAfterRestartInsert(
@@ -650,7 +596,6 @@ class MobilerunContentProvider : ContentProvider() {
         private const val CLOUD_CONNECT = 34
         private const val CLOUD_STATUS = 35
         private const val CLOUD_TASKS_LAUNCH = 36
-        private const val STREAM_SESSION_LIMIT = 37
         private const val APP_DEEP_LINKS = 38
         private const val APP_DEEP_LINK_RESOLVE = 39
         private const val SMS_CAPABILITIES = 40
@@ -660,7 +605,6 @@ class MobilerunContentProvider : ContentProvider() {
         private const val SMS_SEND = 44
         private const val SMS_GATEWAY = 45
         private const val CLOUD_RECONNECT_AFTER_RESTART = 46
-        private const val DEVICE_AUDIO = 47
 
         private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, "a11y_tree", A11Y_TREE)
@@ -700,7 +644,6 @@ class MobilerunContentProvider : ContentProvider() {
             addURI(AUTHORITY, "cloud/status", CLOUD_STATUS)
             addURI(AUTHORITY, "cloud/reconnect_after_restart", CLOUD_RECONNECT_AFTER_RESTART)
             addURI(AUTHORITY, "cloud/tasks/launch", CLOUD_TASKS_LAUNCH)
-            addURI(AUTHORITY, "stream_session_limit", STREAM_SESSION_LIMIT)
             addURI(AUTHORITY, "app/deep-links", APP_DEEP_LINKS)
             addURI(AUTHORITY, "app/deep-link/resolve", APP_DEEP_LINK_RESOLVE)
             addURI(AUTHORITY, "sms/capabilities", SMS_CAPABILITIES)
@@ -709,7 +652,6 @@ class MobilerunContentProvider : ContentProvider() {
             addURI(AUTHORITY, "sms/messages/*", SMS_MESSAGE)
             addURI(AUTHORITY, "sms/send", SMS_SEND)
             addURI(AUTHORITY, "sms/gateway", SMS_GATEWAY)
-            addURI(AUTHORITY, "device_audio", DEVICE_AUDIO)
         }
     }
 
@@ -728,11 +670,6 @@ class MobilerunContentProvider : ContentProvider() {
             false
         }
     }
-
-    private fun hasRecordAudioPermission(): Boolean =
-        context?.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-    private fun isDeviceAudioSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     private fun getAppVersion(): String {
         val appContext = context ?: return "unknown"
@@ -804,13 +741,17 @@ class MobilerunContentProvider : ContentProvider() {
 
         try {
             val match = uriMatcher.match(uri)
+            if (BuildConfig.LOCAL_ONLY && LocalOnlyCapabilityPolicy.isExternalProviderPath(uri.path.orEmpty())) {
+                cursor.addRow(
+                    arrayOf(ApiResponse.Error("External cloud controls are unavailable in the local USB build").toJson()),
+                )
+                return cursor
+            }
             val response = when (match) {
                 VERSION -> ApiResponse.Success(getAppVersion())
                 AUTH_TOKEN -> ApiResponse.Text(configManager.authToken)
                 CLOUD_STATUS -> buildCloudStatusResponse(configManager)
                 CLOUD_RECONNECT_AFTER_RESTART -> buildReconnectAfterRestartStatus(configManager)
-                STREAM_SESSION_LIMIT -> buildStreamSessionLimitResponse(configManager)
-                DEVICE_AUDIO -> buildDeviceAudioStatus(configManager, hasRecordAudioPermission(), isDeviceAudioSupported())
                 SCREEN_KEEP_AWAKE_STATUS -> ApiResponse.RawObject(
                     KeepAliveController.getStatusJson(context ?: throw IllegalStateException("Provider context unavailable")),
                 )
@@ -960,6 +901,11 @@ class MobilerunContentProvider : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         enforceAuthorizedCaller()
         val match = uriMatcher.match(uri)
+        if (BuildConfig.LOCAL_ONLY && LocalOnlyCapabilityPolicy.isExternalProviderPath(uri.path.orEmpty())) {
+            return responseToResultUri(
+                ApiResponse.Error("External cloud controls are unavailable in the local USB build"),
+            )
+        }
         val triggerResult = handleTriggerInsert(uri, values)
         if (triggerResult != null) {
             return mutationResultUri(triggerResult)
@@ -1011,12 +957,6 @@ class MobilerunContentProvider : ContentProvider() {
             return responseToResultUri(handleReconnectAfterRestartInsert(configManager, values))
         }
 
-        if (match == DEVICE_AUDIO) {
-            return responseToResultUri(
-                handleDeviceAudioInsert(configManager, values, hasRecordAudioPermission(), isDeviceAudioSupported()),
-            )
-        }
-
         if (match == CONFIGURE_REVERSE_CONNECTION) {
             return responseToResultUri(handleConfigureReverseConnectionInsert(values))
         }
@@ -1062,10 +1002,6 @@ class MobilerunContentProvider : ContentProvider() {
                 enabled,
             )
             return responseToResultUri(response)
-        }
-
-        if (match == STREAM_SESSION_LIMIT) {
-            return responseToResultUri(handleStreamSessionLimitInsert(configManager, values))
         }
 
         if (match == CLIPBOARD_SET) {

@@ -95,6 +95,10 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            callback(UpdateCheckResult.Failed("Self-update is unavailable in the local USB build"))
+            return
+        }
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val cached = getCachedUpdate(context)
@@ -113,6 +117,10 @@ object UpdateChecker {
         context: Context,
         callback: (UpdateCheckResult) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            callback(UpdateCheckResult.Failed("Self-update is unavailable in the local USB build"))
+            return
+        }
         val request = Request.Builder()
             .url(BuildConfig.UPDATE_FEED_URL)
             .header("Accept", "application/json")
@@ -191,6 +199,10 @@ object UpdateChecker {
         onProgress: (Int) -> Unit,
         onError: (String) -> Unit,
     ) {
+        if (BuildConfig.LOCAL_ONLY) {
+            onError("Self-update is unavailable in the local USB build")
+            return
+        }
         if (!updateInstallInProgress.compareAndSet(false, true)) {
             return
         }
@@ -397,38 +409,28 @@ object UpdateChecker {
         if (!cacheFile.exists()) return null
 
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val resolver = context.contentResolver
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "MobilerunPortal-update.apk")
-                    put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.android.package-archive")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: return null
-                val written = resolver.openOutputStream(uri)?.use { output ->
-                    cacheFile.inputStream().use { input -> input.copyTo(output) }
-                    true
-                } ?: false
-                if (!written) {
-                    resolver.delete(uri, null, null)
-                    return null
-                }
-                val publishValues = ContentValues().apply {
-                    put(MediaStore.MediaColumns.IS_PENDING, 0)
-                }
-                resolver.update(uri, publishValues, null, null)
-                uri
-            } else {
-                @Suppress("DEPRECATION")
-                val downloadsDir =
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                downloadsDir.mkdirs()
-                val output = File(downloadsDir, "MobilerunPortal-update.apk")
-                cacheFile.copyTo(output, overwrite = true)
-                Uri.fromFile(output)
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "MobilerunPortal-update.apk")
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.android.package-archive")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return null
+            val written = resolver.openOutputStream(uri)?.use { output ->
+                cacheFile.inputStream().use { input -> input.copyTo(output) }
+                true
+            } ?: false
+            if (!written) {
+                resolver.delete(uri, null, null)
+                return null
+            }
+            val publishValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            resolver.update(uri, publishValues, null, null)
+            uri
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save cached APK to Downloads", e)
             null
@@ -507,12 +509,7 @@ object UpdateChecker {
     private fun getInstalledVersionCode(context: Context): Long {
         return try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                info.longVersionCode
-            } else {
-                @Suppress("DEPRECATION")
-                info.versionCode.toLong()
-            }
+            info.longVersionCode
         } catch (e: Exception) {
             -1L
         }

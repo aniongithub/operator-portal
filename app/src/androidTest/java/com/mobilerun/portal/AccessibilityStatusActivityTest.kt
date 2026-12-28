@@ -23,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-@SdkSuppress(minSdkVersion = 29)
+@SdkSuppress(minSdkVersion = 30)
 class AccessibilityStatusActivityTest {
     @Test(timeout = 60_000L)
     fun bannerTracksLateServiceConnectionAndDisconnectionWithoutResumingActivity() {

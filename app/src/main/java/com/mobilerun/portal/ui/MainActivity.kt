@@ -1,5 +1,6 @@
 package com.mobilerun.portal.ui
 
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.config.ConfigManager
 import com.mobilerun.portal.service.MobilerunAccessibilityService
 import com.mobilerun.portal.service.performExplicitReverseConnectionDisconnect
@@ -31,7 +32,6 @@ import org.json.JSONObject
 import androidx.appcompat.app.AlertDialog
 import android.content.ClipboardManager
 import com.mobilerun.portal.databinding.ActivityMainBinding
-import com.mobilerun.portal.skydive.SkydiveCard
 import com.mobilerun.portal.taskprompt.PortalActiveTaskRecord
 import com.mobilerun.portal.taskprompt.PortalBalanceCacheState
 import com.mobilerun.portal.taskprompt.PortalCloudClient
@@ -74,7 +74,6 @@ import androidx.core.net.toUri
 class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var skydiveCard: SkydiveCard
 
     private var responseText: String = ""
 
@@ -176,7 +175,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
             onOpenTaskHistory = { openTaskHistory() },
             onRetryModels = { refreshTaskPromptUi(forceReloadModels = true) },
         )
-        skydiveCard = SkydiveCard(this)
         taskLaunchCoordinator = PortalTaskLaunchCoordinator(this, portalCloudClient)
         PortalTaskStateMonitor.initialize(this)
         taskPromptCardController.applySettings(
@@ -333,14 +331,18 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         syncUIWithAccessibilityService()
         updateSocketServerStatus()
         setupAccessibilityStateObserver()
-        setupConnectionStateObserver()
-        updateProductionModeUI()
-        refreshTaskPromptUi()
-        refreshCreditsBalance()
+        if (BuildConfig.LOCAL_ONLY) {
+            ConfigManager.getInstance(this).productionMode = false
+            applyLocalOnlyUi()
+        } else {
+            setupConnectionStateObserver()
+            updateProductionModeUI()
+            refreshTaskPromptUi()
+            refreshCreditsBalance()
+        }
     }
 
     override fun onDestroy() {
-        skydiveCard.release()
         unregisterTaskPromptStateReceiver()
         deviceSignIn.dismiss()
         super.onDestroy()
@@ -349,10 +351,12 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
     override fun onStart() {
         super.onStart()
-        deviceSignIn.resume()
-        registerInstallResultReceiver()
-        registerSignatureConflictReceiver()
-        registerTaskPromptStateReceiver()
+        if (!BuildConfig.LOCAL_ONLY) {
+            deviceSignIn.resume()
+            registerInstallResultReceiver()
+            registerSignatureConflictReceiver()
+            registerTaskPromptStateReceiver()
+        }
     }
 
     override fun onResume() {
@@ -362,17 +366,20 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         updateStatusIndicators()
         syncUIWithAccessibilityService()
         updateSocketServerStatus()
-        updateProductionModeUI()
-        // Settings can change the saved credentials without a state change.
-        if (binding.layoutDisconnected.visibility == View.VISIBLE) {
-            renderDisconnectedCard(currentConnectionState)
+        if (BuildConfig.LOCAL_ONLY) {
+            applyLocalOnlyUi()
+        } else {
+            updateProductionModeUI()
+            // Settings can change the saved credentials without a state change.
+            if (binding.layoutDisconnected.visibility == View.VISIBLE) {
+                renderDisconnectedCard(currentConnectionState)
+            }
+            refreshTaskPromptUi()
+            refreshCreditsBalance()
+            syncTaskPromptPolling(immediate = true)
+            consumePendingUpdateInstallResult()
+            checkForUpdates()
         }
-        refreshTaskPromptUi()
-        refreshCreditsBalance()
-        skydiveCard.render()
-        syncTaskPromptPolling(immediate = true)
-        consumePendingUpdateInstallResult()
-        checkForUpdates()
     }
 
     override fun onStop() {
@@ -391,6 +398,22 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         if (hasFocus) {
             updateKeyboardWarningBanner()
         }
+    }
+
+    private fun applyLocalOnlyUi() {
+        binding.layoutStandardUi.visibility = View.VISIBLE
+        binding.layoutProductionMode.visibility = View.GONE
+        binding.updateBanner.visibility = View.GONE
+        binding.updateBannerProduction.visibility = View.GONE
+        binding.cardCreditsStandard.visibility = View.GONE
+        binding.cardCreditsProduction.visibility = View.GONE
+        binding.taskPromptContainerStandard.visibility = View.GONE
+        binding.taskPromptContainerProduction.visibility = View.GONE
+        binding.btnConnectCloud.visibility = View.GONE
+        binding.layoutDisconnected.visibility = View.GONE
+        binding.layoutConnecting.visibility = View.GONE
+        binding.layoutConnected.visibility = View.GONE
+        binding.layoutError.visibility = View.GONE
     }
 
     private fun updateProductionModeUI() {
@@ -539,16 +562,7 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         return normalized != null
     }
 
-    private fun attachSkydiveCardToActiveContainer() {
-        val production = ConfigManager.getInstance(this).productionMode
-        val shown = skydiveCard.supported
-        binding.skydiveContainerProduction.visibility = if (shown && production) View.VISIBLE else View.GONE
-        binding.skydiveContainerStandard.visibility = if (shown && !production) View.VISIBLE else View.GONE
-        if (shown) skydiveCard.attachTo(if (production) binding.skydiveContainerProduction else binding.skydiveContainerStandard)
-    }
-
     private fun attachTaskPromptCardToActiveContainer() {
-        attachSkydiveCardToActiveContainer()
         val container =
             if (ConfigManager.getInstance(this).productionMode) {
                 binding.taskPromptContainerProduction
@@ -2104,10 +2118,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
     }
 
     private fun openFileAccessSettings() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            Toast.makeText(this, R.string.file_access_requires_android_11, Toast.LENGTH_SHORT).show()
-            return
-        }
         try {
             val intent = Intent(
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,

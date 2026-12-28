@@ -47,11 +47,6 @@ class FileOperations(
         }
 
         private fun checkFileAccessPermission(): SecurityException? {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                return SecurityException(
-                    "File operations are only supported on Android 11+ in this compatibility tier"
-                )
-            }
             if (!Environment.isExternalStorageManager()) {
                 return SecurityException(
                     "MANAGE_EXTERNAL_STORAGE not granted. " +

@@ -1,10 +1,12 @@
 # Local API
 
-Mobilerun Portal exposes local control over HTTP, WebSocket, and ContentProvider. Use these when the device is on the same network or connected via ADB.
+Mobilerun Portal exposes local control over HTTP, WebSocket, and ContentProvider. The hardened `localUsb` flavor binds HTTP and WebSocket only to device loopback, so reach them through `adb forward`.
 
 ## Auth token
 
-Local HTTP and WebSocket access require a token (except `GET /ping`). You can copy it from the main screen or query it via ADB:
+Local HTTP and WebSocket access require a token for every request and handshake, including `GET /ping`. You can copy it from the main screen or query it via ADB:
+
+This is a generated device-local Portal bearer token, not a Mobilerun Cloud, model-provider, Android account, or remote-service credential. Android's normal device/app accounts are unaffected. ADB authorization plus physical USB possession is the host trust boundary; ContentProvider calls are separately restricted to app, shell, and root UIDs.
 
 ```bash
 adb shell content query --uri content://com.mobilerun.portal/auth_token
@@ -26,11 +28,11 @@ Response example:
 | Screenshot | No direct endpoint | Yes | Yes | Yes when Accessibility is ready |
 | Deep-link discovery / resolution | Query | POST | Yes | Yes, including headless mode |
 | SMS (`sms/*`) | Query + `sms/send` insert | POST | Yes | Yes, including headless mode |
-| APK install | No | No | Yes | Yes |
-| WebRTC streaming + signaling | No | No | No | Yes |
+| APK install | No | No | Yes; `localUsb` accepts loopback URLs only | Yes in `upstream` |
+| Continuous video/audio streaming | No | No | No | No |
 | `files/*` | No | Yes on Android 11+ | Yes on Android 11+ | Yes on Android 11+ |
 
-Android 8-10 support is a compatibility tier. Core control, screenshots, install flows, and reverse streaming are supported where the transport exposes them. `files/*` remains disabled below Android 11 in the current build.
+Android 11 / API 30 is the minimum supported platform. Screenshots use `AccessibilityService.takeScreenshot()`; no MediaProjection compatibility path or continuous media transport is included.
 
 ## WebSocket (JSON-RPC-style)
 
@@ -105,7 +107,7 @@ Response format:
 | `cloud/reconnectAfterRestart/set` | `enabled` | HTTP and local WebSocket; turns reconnect after restart on or off; enabling requires saved cloud credentials |
 | `cloud/reconnectAfterRestart/status` | - | Returns `enabled` and `credentialsPresent` |
 
-Streaming methods (`stream/start`, `stream/stop`, `webrtc/*`) are only available over reverse connection.
+Streaming methods are not implemented by this APK.
 Screen-awake methods (`screen/keepAwake/*`) are available over local and reverse WebSocket. They are not available over HTTP.
 Trigger management methods (`triggers/*`) are available over the local WebSocket API and reverse connection. See [Triggers and Events](triggers.md) for the exact method list, params, validation rules, and response shape.
 Install is available over local and reverse WebSocket. It is not available over HTTP or the ContentProvider.
@@ -239,7 +241,7 @@ curl -X POST \
 
 All commands use `content://com.mobilerun.portal/`.
 
-The ContentProvider covers core tree/state/keyboard/clipboard/overlay/config and SMS flows. It does not expose direct screenshot, install, or WebRTC streaming endpoints.
+The ContentProvider covers core tree/state/keyboard/clipboard/overlay/config and SMS flows. It does not expose direct screenshot or install endpoints.
 
 Trigger queries and mutations are also available through the same `ContentProvider`, including `triggers/catalog`, `triggers/status`, rule CRUD, enable/disable, test runs, and run history management. See [Triggers and Events](triggers.md) for the full URI list and `rule_json_base64` examples.
 
@@ -257,9 +259,7 @@ adb shell content query --uri content://com.mobilerun.portal/packages
 adb shell content query --uri content://com.mobilerun.portal/auth_token
 adb shell content query --uri content://com.mobilerun.portal/clipboard/get
 adb shell content query --uri content://com.mobilerun.portal/screen_keep_awake_status
-adb shell content query --uri content://com.mobilerun.portal/stream_session_limit
 adb shell content query --uri content://com.mobilerun.portal/cloud/reconnect_after_restart
-adb shell content query --uri content://com.mobilerun.portal/device_audio
 adb shell content query --uri content://com.mobilerun.portal/sms/capabilities
 adb shell content query --uri 'content://com.mobilerun.portal/sms/status?message_id=MSG_ID'
 adb shell "content query --uri 'content://com.mobilerun.portal/sms/messages?box=inbox&limit=10'"
@@ -286,7 +286,6 @@ adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep
 adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep_awake --bind enabled:b:false
 
 # Max concurrent stream viewers, the main stream included (1-5, default 3); applies to new viewers
-adb shell content insert --uri content://com.mobilerun.portal/stream_session_limit --bind limit:i:4
 
 adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind url_base64:s:"d3NzOi8vYXBpLm1vYmlsZXJ1bi5haS92MS9wcm92aWRlcnMvcGVyc29uYWwvam9pbg==" --bind token_base64:s:"WU9VUl9UT0tFTg==" --bind enabled:b:true
 adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind service_key_base64:s:"WU9VUl9LRVk="
@@ -300,9 +299,6 @@ adb shell content insert --uri content://com.mobilerun.portal/cloud/reconnect_af
 adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:true
 adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:false
 
-# Stream media audio with the screen (default on, Android 10+; silent until RECORD_AUDIO is granted)
-adb shell content insert --uri content://com.mobilerun.portal/device_audio --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/device_audio --bind enabled:b:false
 
 adb shell content insert --uri content://com.mobilerun.portal/sms/send \
   --bind phone_number:s:+15550001111 \

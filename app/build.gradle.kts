@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.mobilerun.portal"
-        minSdk = 26
+        minSdk = 30
         targetSdk = 34
         versionCode = (project.findProperty("versionCode") as String).toInt()
         versionName = project.findProperty("versionName") as String
@@ -25,6 +25,19 @@ android {
             "UPDATE_FEED_URL",
             "\"${updateFeedUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        buildConfigField("boolean", "LOCAL_ONLY", "false")
+    }
+
+    flavorDimensions += "deployment"
+    productFlavors {
+        create("upstream") {
+            dimension = "deployment"
+        }
+        create("localUsb") {
+            dimension = "deployment"
+            buildConfigField("boolean", "LOCAL_ONLY", "true")
+            buildConfigField("String", "UPDATE_FEED_URL", "\"\"")
+        }
     }
 
     buildFeatures {
@@ -36,12 +49,16 @@ android {
         generateLocaleConfig = true
     }
 
+    lint {
+        baseline = file("lint-baseline.xml")
+    }
+
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("DROIDRUN_KEYSTORE_PATH") ?: "/dev/null")
-            storePassword = System.getenv("DROIDRUN_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("DROIDRUN_KEYSTORE_KEY_ALIAS")
-            keyPassword = System.getenv("DROIDRUN_KEYSTORE_KEY_PASSWORD")
+            storeFile = file(System.getenv("OPERATOR_PORTAL_KEYSTORE_PATH") ?: "/dev/null")
+            storePassword = System.getenv("OPERATOR_PORTAL_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("OPERATOR_PORTAL_KEY_ALIAS")
+            keyPassword = System.getenv("OPERATOR_PORTAL_KEY_PASSWORD")
         }
     }
 
@@ -62,17 +79,6 @@ android {
     kotlinOptions {
         jvmTarget = "1.8"
     }
-    packaging {
-        jniLibs {
-            // Text-to-speech needs only MediaPipe's audio library, and Phonon runs on arm64 phones only.
-            excludes += setOf(
-                "**/libmediapipe_tasks_jni.so",
-                "**/armeabi-v7a/libmediapipe_tasks_audio_jni.so",
-                "**/x86/libmediapipe_tasks_audio_jni.so",
-                "**/x86_64/libmediapipe_tasks_audio_jni.so",
-            )
-        }
-    }
 }
 
 dependencies {
@@ -83,10 +89,8 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.java.websocket)
-    implementation(libs.webrtc)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
-    implementation(libs.mediapipe.tasks.audio)
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.mockk)

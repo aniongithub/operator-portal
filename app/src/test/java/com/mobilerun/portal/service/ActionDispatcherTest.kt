@@ -1,6 +1,7 @@
 package com.mobilerun.portal.service
 
 import android.util.Base64
+import com.mobilerun.portal.BuildConfig
 import com.mobilerun.portal.api.ApiHandler
 import com.mobilerun.portal.api.ApiResponse
 import com.mobilerun.portal.triggers.TriggerApi
@@ -38,14 +39,21 @@ class ActionDispatcherTest {
     }
 
     @Test
-    fun dispatch_locationGet_isRefusedOutsideTheCloudConnection() {
+    fun dispatch_locationGet_isAvailableOnlyOnAnAuthorizedWebSocket() {
         val apiHandler = mockk<ApiHandler>()
+        every { apiHandler.getLocation() } returns ApiResponse.Success("location")
         val dispatcher = ActionDispatcher(apiHandler)
 
-        listOf(ActionDispatcher.Origin.HTTP, ActionDispatcher.Origin.WEBSOCKET_LOCAL).forEach { origin ->
-            assertTrue(dispatcher.dispatch("location/get", JSONObject(), origin) is ApiResponse.Error)
-        }
-        verify(exactly = 0) { apiHandler.getLocation() }
+        assertTrue(
+            dispatcher.dispatch("location/get", JSONObject(), ActionDispatcher.Origin.HTTP) is ApiResponse.Error,
+        )
+        val localResult = dispatcher.dispatch(
+            "location/get",
+            JSONObject(),
+            ActionDispatcher.Origin.WEBSOCKET_LOCAL,
+        )
+        assertEquals(ApiResponse.Success("location"), localResult)
+        verify(exactly = 1) { apiHandler.getLocation() }
     }
 
     @Test
@@ -485,259 +493,31 @@ class ActionDispatcherTest {
     @Test
     fun dispatch_install_supportsUrlsList_andHideOverlayFlag() {
         val apiHandler = mockk<ApiHandler>()
-        every {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        } returns ApiResponse.Success("ok")
-        every {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), true
-            )
-        } returns ApiResponse.Success("ok")
+        val urls = listOf(
+            "http://127.0.0.1:8765/a.apk",
+            "http://127.0.0.1:8765/b.apk",
+        )
+        every { apiHandler.installFromUrls(urls, false) } returns ApiResponse.Success("ok")
+        every { apiHandler.installFromUrls(urls, true) } returns ApiResponse.Success("ok")
 
         val dispatcher = ActionDispatcher(apiHandler)
 
-        // Default behavior: hideOverlay defaults to false if omitted
-        val defaultParams = JSONObject().apply {
-            put(
-                "urls",
-                JSONArray().apply {
-                    put("https://example.com/a.apk")
-                    put("https://example.com/b.apk")
-                },
-            )
-        }
+        val defaultParams = JSONObject().put("urls", JSONArray(urls))
 
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", defaultParams))
         assertEquals(
             ApiResponse.Error("Install is only supported over WebSocket"),
             dispatcher.dispatch("install", defaultParams, ActionDispatcher.Origin.HTTP),
         )
+        verify(exactly = 1) { apiHandler.installFromUrls(urls, false) }
 
-        verify(exactly = 1) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        }
-
-        // Explicitly passing hideOverlay=true should propagate
-        val explicitParams = JSONObject(defaultParams.toString()).apply {
-            put("hideOverlay", true)
-        }
-
+        val explicitParams = JSONObject(defaultParams.toString()).put("hideOverlay", true)
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", explicitParams))
-        verify(exactly = 1) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), true
-            )
-        }
+        verify(exactly = 1) { apiHandler.installFromUrls(urls, true) }
 
-        // Explicitly passing hideOverlay=false should propagate
-        val falseParams = JSONObject(defaultParams.toString()).apply {
-            put("hideOverlay", false)
-        }
-
+        val falseParams = JSONObject(defaultParams.toString()).put("hideOverlay", false)
         assertEquals(ApiResponse.Success("ok"), dispatcher.dispatch("install", falseParams))
-        verify(exactly = 2) {
-            apiHandler.installFromUrls(
-                listOf(
-                    "https://example.com/a.apk",
-                    "https://example.com/b.apk"
-                ), false
-            )
-        }
-    }
-
-    @Test
-    fun dispatch_streamStop_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch(
-                "stream/stop",
-                JSONObject(),
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-    }
-
-    @Test
-    fun dispatch_streamStop_passesSessionId() {
-        val apiHandler = mockk<ApiHandler>()
-        every {
-            apiHandler.stopStream(
-                "session-1",
-                graceful = true
-            )
-        } returns ApiResponse.Success("ok")
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply { put("sessionId", "session-1") }
-
-        assertEquals(
-            ApiResponse.Success("ok"),
-            dispatcher.dispatch("stream/stop", params, ActionDispatcher.Origin.WEBSOCKET_REVERSE),
-        )
-        verify(exactly = 1) { apiHandler.stopStream("session-1", graceful = true) }
-    }
-
-    @Test
-    fun dispatch_webrtcAnswer_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply { put("sdp", "answer-sdp") }
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch("webrtc/answer", params, ActionDispatcher.Origin.WEBSOCKET_REVERSE),
-        )
-    }
-
-    @Test
-    fun dispatch_webrtcIce_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params =
-            JSONObject().apply {
-                put("candidate", "candidate:1 1 udp 1 0.0.0.0 9 typ host")
-                put("sdpMid", "0")
-                put("sdpMLineIndex", 0)
-            }
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch("webrtc/ice", params, ActionDispatcher.Origin.WEBSOCKET_REVERSE),
-        )
-    }
-
-    @Test
-    fun dispatch_webrtcRtcConfiguration_passesParams() {
-        val apiHandler = mockk<ApiHandler>()
-        every { apiHandler.handleWebRtcRtcConfiguration(any()) } returns ApiResponse.Success("ok")
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply {
-            put("sessionId", "session-1")
-            put("iceServers", JSONArray())
-        }
-
-        assertEquals(
-            ApiResponse.Success("ok"),
-            dispatcher.dispatch(
-                "webrtc/rtcConfiguration",
-                params,
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-        verify(exactly = 1) { apiHandler.handleWebRtcRtcConfiguration(params) }
-    }
-
-    @Test
-    fun dispatch_webrtcConnect_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch(
-                "webrtc/connect",
-                JSONObject(),
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-    }
-
-    @Test
-    fun dispatch_webrtcConnect_passesParams() {
-        val apiHandler = mockk<ApiHandler>()
-        every { apiHandler.connectWebRtc(any()) } returns ApiResponse.Success("ok")
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply { put("sessionId", "session-1") }
-
-        assertEquals(
-            ApiResponse.Success("ok"),
-            dispatcher.dispatch("webrtc/connect", params, ActionDispatcher.Origin.WEBSOCKET_REVERSE),
-        )
-        verify(exactly = 1) { apiHandler.connectWebRtc(params) }
-    }
-
-    @Test
-    fun dispatch_webrtcRequestFrame_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch(
-                "webrtc/requestFrame",
-                JSONObject(),
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-    }
-
-    @Test
-    fun dispatch_webrtcRequestFrame_passesSessionId() {
-        val apiHandler = mockk<ApiHandler>()
-        every { apiHandler.handleWebRtcRequestFrame("session-1") } returns ApiResponse.Success("ok")
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply { put("sessionId", "session-1") }
-
-        assertEquals(
-            ApiResponse.Success("ok"),
-            dispatcher.dispatch(
-                "webrtc/requestFrame",
-                params,
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-        verify(exactly = 1) { apiHandler.handleWebRtcRequestFrame("session-1") }
-    }
-
-    @Test
-    fun dispatch_webrtcKeepAlive_requiresSessionId() {
-        val apiHandler = mockk<ApiHandler>(relaxed = true)
-        val dispatcher = ActionDispatcher(apiHandler)
-
-        assertEquals(
-            ApiResponse.Error("Missing required param: 'sessionId'"),
-            dispatcher.dispatch(
-                "webrtc/keepAlive",
-                JSONObject(),
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-    }
-
-    @Test
-    fun dispatch_webrtcKeepAlive_passesSessionId() {
-        val apiHandler = mockk<ApiHandler>()
-        every { apiHandler.handleWebRtcKeepAlive("session-1") } returns ApiResponse.Success("ok")
-        val dispatcher = ActionDispatcher(apiHandler)
-        val params = JSONObject().apply { put("sessionId", "session-1") }
-
-        assertEquals(
-            ApiResponse.Success("ok"),
-            dispatcher.dispatch(
-                "webrtc/keepAlive",
-                params,
-                ActionDispatcher.Origin.WEBSOCKET_REVERSE,
-            ),
-        )
-        verify(exactly = 1) { apiHandler.handleWebRtcKeepAlive("session-1") }
+        verify(exactly = 2) { apiHandler.installFromUrls(urls, false) }
     }
 
     @Test
@@ -812,6 +592,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartSet_routesLocalAndHttpToApiHandler() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>()
         val response = ApiResponse.RawObject(JSONObject().put("enabled", true))
         every { apiHandler.setReconnectAfterRestartEnabled(true) } returns response
@@ -832,6 +613,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartSet_rejectsReverseAndMissingEnabled() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>(relaxed = true)
         val dispatcher = ActionDispatcher(apiHandler)
 
@@ -856,6 +638,7 @@ class ActionDispatcherTest {
 
     @Test
     fun dispatch_reconnectAfterRestartStatus_routesFromAnyOrigin() {
+        if (BuildConfig.LOCAL_ONLY) return
         val apiHandler = mockk<ApiHandler>()
         val response = ApiResponse.RawObject(JSONObject().put("enabled", false))
         every { apiHandler.getReconnectAfterRestartStatus() } returns response

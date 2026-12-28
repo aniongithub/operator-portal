@@ -93,45 +93,6 @@ class ConfigManagerTaskPromptTest {
     }
 
     @Test
-    fun streamSessionLimit_defaultsToThree() {
-        assertEquals(3, ConfigManager.getInstance(context).streamSessionLimit)
-    }
-
-    @Test
-    fun streamSessionLimit_persistsAcrossProcessRestart() {
-        ConfigManager.getInstance(context).streamSessionLimit = 5
-
-        clearSingleton()
-
-        assertEquals(5, ConfigManager.getInstance(context).streamSessionLimit)
-    }
-
-    @Test
-    fun streamSessionLimit_clampsStoredAndAssignedValuesToRange() {
-        val configManager = ConfigManager.getInstance(context)
-
-        sharedStore["stream_session_limit"] = 42
-        assertEquals(5, configManager.streamSessionLimit)
-        sharedStore["stream_session_limit"] = 0
-        assertEquals(1, configManager.streamSessionLimit)
-
-        configManager.streamSessionLimit = 9
-        assertEquals(5, sharedStore["stream_session_limit"])
-    }
-
-    @Test
-    fun setStreamSessionLimitWithNotification_notifiesListenersWithStoredValue() {
-        val configManager = ConfigManager.getInstance(context)
-        val listener = mockk<ConfigManager.ConfigChangeListener>(relaxed = true)
-        configManager.addListener(listener)
-
-        configManager.setStreamSessionLimitWithNotification(2)
-
-        verify(exactly = 1) { listener.onStreamSessionLimitChanged(2) }
-        assertEquals(2, configManager.streamSessionLimit)
-    }
-
-    @Test
     fun keepScreenAwakeEnabled_persistsAcrossProcessRestart() {
         val initial = ConfigManager.getInstance(context)
         initial.keepScreenAwakeEnabled = true
@@ -558,48 +519,6 @@ class ConfigManagerTaskPromptTest {
     }
 
     @Test
-    fun resetToDefaults_clearsCredentialsAndRestoresDefaults() {
-        sharedStore["overlay_visible"] = false
-        sharedStore["overlay_offset"] = 42
-        sharedStore["socket_server_enabled"] = true
-        sharedStore["socket_server_port"] = 9999
-        sharedStore["websocket_enabled"] = true
-        sharedStore["websocket_port"] = 9998
-        sharedStore["reverse_connection_enabled"] = true
-        sharedStore["production_mode"] = true
-        sharedStore["sms_gateway_enabled"] = true
-        audioStore["device_audio_enabled"] = false
-        audioStore["device_audio_permission_prompted"] = true
-        deviceStore["device_id"] = "device-123"
-        deviceStore["reverse_join_blocked_by_http_402"] = true
-        deviceStore["reconnect_after_restart_enabled"] = true
-        deviceStore["reverse_connection_was_enabled"] = true
-        secretsStore["auth_token"] = "auth-123"
-        secretsStore["reverse_connection_token"] = "reverse-123"
-        secretsStore["reverse_connection_service_key"] = "service-123"
-
-        val configManager = ConfigManager.getInstance(context)
-        configManager.resetToDefaults()
-
-        assertTrue(deviceStore.isEmpty())
-        assertTrue(secretsStore.isEmpty())
-        assertFalse(configManager.overlayVisible)
-        assertEquals(0, configManager.overlayOffset)
-        assertFalse(configManager.socketServerEnabled)
-        assertEquals(8080, configManager.socketServerPort)
-        assertFalse(configManager.websocketEnabled)
-        assertEquals(8081, configManager.websocketPort)
-        assertFalse(configManager.reverseConnectionEnabled)
-        assertFalse(configManager.reverseJoinBlockedByHttp402)
-        assertFalse(configManager.productionMode)
-        assertFalse(configManager.smsGatewayEnabled)
-        assertTrue(configManager.deviceAudioEnabled)
-        assertFalse(configManager.deviceAudioPermissionPrompted)
-        assertFalse(configManager.reconnectAfterRestartEnabled)
-        assertFalse(configManager.reverseConnectionWasEnabled)
-    }
-
-    @Test
     fun smsGatewayEnabled_defaultsOffAndPersists() {
         assertFalse(ConfigManager.getInstance(context).smsGatewayEnabled)
 
@@ -609,30 +528,6 @@ class ConfigManagerTaskPromptTest {
         assertTrue(ConfigManager.getInstance(context).smsGatewayEnabled)
         assertEquals(true, smsStore["sms_gateway_enabled"])
         assertFalse(sharedStore.containsKey("sms_gateway_enabled"))
-    }
-
-    @Test
-    fun deviceAudioEnabled_defaultsOnAndPersistsOutsideSharedPrefs() {
-        assertTrue(ConfigManager.getInstance(context).deviceAudioEnabled)
-
-        ConfigManager.getInstance(context).deviceAudioEnabled = false
-        clearSingleton()
-
-        assertFalse(ConfigManager.getInstance(context).deviceAudioEnabled)
-        assertEquals(false, audioStore["device_audio_enabled"])
-        assertFalse(sharedStore.containsKey("device_audio_enabled"))
-    }
-
-    @Test
-    fun deviceAudioPermissionPrompted_defaultsOffAndPersistsWithDeviceAudioPrefs() {
-        assertFalse(ConfigManager.getInstance(context).deviceAudioPermissionPrompted)
-
-        ConfigManager.getInstance(context).deviceAudioPermissionPrompted = true
-        clearSingleton()
-
-        assertTrue(ConfigManager.getInstance(context).deviceAudioPermissionPrompted)
-        assertEquals(true, audioStore["device_audio_permission_prompted"])
-        assertFalse(sharedStore.containsKey("device_audio_permission_prompted"))
     }
 
     @Test

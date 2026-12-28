@@ -24,8 +24,8 @@ Use this as the top-level checklist before a release.
 - Local HTTP and local WebSocket.
 - Reverse connection and events.
 - Actions, input, files, clipboard, overlay, and keep-awake.
-- Screenshot and MediaProjection.
-- Streaming and WebRTC.
+- Accessibility screenshot.
+- AccessibilityService screenshots.
 - Task start with no stream and with stream already active.
 - Triggers and notifications.
 - Baseline comparison when a release APK is supplied.
