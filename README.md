@@ -161,9 +161,11 @@ Release evidence should retain:
 
 ## GitHub Actions trust policy
 
-Opening or updating a pull request does not execute repository code. The repository has no `pull_request` or `pull_request_target` workflow trigger, and comment/review automation with repository secrets is disabled.
+Pull requests authored by the repository owner from branches in this repository automatically run the hardened build and API 30/API 34 conformance workflows. The gate resolves and checks out the exact `pull_request.head.sha`, persists no credentials, and gives code-executing jobs read-only permissions and no secrets. Forks and PRs authored by anyone else leave all checkout, execution, and status jobs skipped.
 
-Trusted branch pushes run ordinary build and emulator validation without secrets. To test an external pull request after reviewing it:
+GitHub evaluates a `pull_request` workflow from the PR merge commit rather than from the trusted base branch. Because `pull_request_target` is intentionally forbidden, repository administrators must set **Require approval for all outside collaborators** under Actions fork pull request settings. This prevents an external contributor from changing the workflow gate and obtaining automatic execution; maintainers should use the trusted manual dispatch after reviewing the immutable external PR SHA.
+
+Both the automatic owner path and the trusted manual path publish `portal/build`, `portal/conformance-api30`, and `portal/conformance-api34` commit statuses against the exact tested PR SHA. Skipped external-PR metadata runs do not publish those statuses and therefore cannot satisfy branch protection. Trusted branch pushes also run ordinary build and emulator validation without secrets. To test an external pull request after reviewing it:
 
 1. A maintainer with write, maintain, or admin permission opens **Actions**.
 2. Run **Trusted PR Test Build** or **Headless Android Conformance** with the reviewed PR number.
@@ -173,7 +175,7 @@ Trusted branch pushes run ordinary build and emulator validation without secrets
 
 Release signing is a separate manual **Trusted Build and Release** dispatch. The maintainer supplies an existing `v*` tag and its exact commit SHA. The workflow verifies that the tag resolves to that SHA before entering the protected `release` environment. Signing and R2 credentials are exposed only inside that environment-gated release job.
 
-All external actions are pinned to immutable commit SHAs. `scripts/audit_actions_policy.py` rejects automatic PR triggers, `pull_request_target`, mutable action tags, broad write permissions, secrets outside protected release, unsafe checkout refs, and missing CODEOWNERS coverage.
+All external actions are pinned to immutable commit SHAs. `scripts/audit_actions_policy.py` permits automatic PR execution only in the two owner/same-repository gated validation workflows; it rejects `pull_request_target`, mutable action tags, broad write permissions, secrets outside protected release, unsafe checkout refs, status publication from skipped external PRs, and missing CODEOWNERS coverage.
 
 Repository administrators must also configure GitHub settings that cannot be expressed in workflow YAML:
 
@@ -181,6 +183,7 @@ Repository administrators must also configure GitHub settings that cannot be exp
 - Restrict who can push to `main` and create release tags.
 - Create the `release` environment, add required reviewers, prevent self-review, and restrict deployment to protected release tags.
 - Keep the default `GITHUB_TOKEN` read-only and disallow Actions from creating or approving pull requests.
+- Require approval for all outside collaborators before any fork pull request workflow can run.
 - Allow only selected actions; the workflows in this repository reference commit-pinned actions.
 
 ## Security model and residual risks
