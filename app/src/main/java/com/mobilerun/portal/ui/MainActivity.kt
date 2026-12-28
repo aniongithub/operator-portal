@@ -32,7 +32,6 @@ import org.json.JSONObject
 import androidx.appcompat.app.AlertDialog
 import android.content.ClipboardManager
 import com.mobilerun.portal.databinding.ActivityMainBinding
-import com.mobilerun.portal.skydive.SkydiveCard
 import com.mobilerun.portal.taskprompt.PortalActiveTaskRecord
 import com.mobilerun.portal.taskprompt.PortalBalanceCacheState
 import com.mobilerun.portal.taskprompt.PortalCloudClient
@@ -75,7 +74,6 @@ import androidx.core.net.toUri
 class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var skydiveCard: SkydiveCard
 
     private var responseText: String = ""
 
@@ -177,7 +175,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
             onOpenTaskHistory = { openTaskHistory() },
             onRetryModels = { refreshTaskPromptUi(forceReloadModels = true) },
         )
-        skydiveCard = SkydiveCard(this)
         taskLaunchCoordinator = PortalTaskLaunchCoordinator(this, portalCloudClient)
         PortalTaskStateMonitor.initialize(this)
         taskPromptCardController.applySettings(
@@ -346,7 +343,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
     }
 
     override fun onDestroy() {
-        skydiveCard.release()
         unregisterTaskPromptStateReceiver()
         deviceSignIn.dismiss()
         super.onDestroy()
@@ -380,7 +376,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
             }
             refreshTaskPromptUi()
             refreshCreditsBalance()
-            skydiveCard.render()
             syncTaskPromptPolling(immediate = true)
             consumePendingUpdateInstallResult()
             checkForUpdates()
@@ -412,8 +407,6 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         binding.updateBannerProduction.visibility = View.GONE
         binding.cardCreditsStandard.visibility = View.GONE
         binding.cardCreditsProduction.visibility = View.GONE
-        binding.skydiveContainerStandard.visibility = View.GONE
-        binding.skydiveContainerProduction.visibility = View.GONE
         binding.taskPromptContainerStandard.visibility = View.GONE
         binding.taskPromptContainerProduction.visibility = View.GONE
         binding.btnConnectCloud.visibility = View.GONE
@@ -569,16 +562,7 @@ class MainActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener {
         return normalized != null
     }
 
-    private fun attachSkydiveCardToActiveContainer() {
-        val production = ConfigManager.getInstance(this).productionMode
-        val shown = skydiveCard.supported
-        binding.skydiveContainerProduction.visibility = if (shown && production) View.VISIBLE else View.GONE
-        binding.skydiveContainerStandard.visibility = if (shown && !production) View.VISIBLE else View.GONE
-        if (shown) skydiveCard.attachTo(if (production) binding.skydiveContainerProduction else binding.skydiveContainerStandard)
-    }
-
     private fun attachTaskPromptCardToActiveContainer() {
-        attachSkydiveCardToActiveContainer()
         val container =
             if (ConfigManager.getInstance(this).productionMode) {
                 binding.taskPromptContainerProduction

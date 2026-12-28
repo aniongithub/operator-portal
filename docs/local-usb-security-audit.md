@@ -9,7 +9,7 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 - The exported ContentProvider accepts only the app UID, Android shell UID, or root UID.
 - Cloud authentication, cloud tasks, reverse WebSocket, ChatGPT/Skydive network signaling, self-update, and model/APK downloads are unavailable in `localUsb`.
 - Explicitly enabled local services, local configuration, local token, keyboard, triggers, and keep-awake state survive reboot or package replacement. Boot never starts a cloud connection or arbitrary task.
-- WebRTC, MediaProjection, microphone, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
+- MediaProjection screenshots, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
 
 ## Capability inventory
 
@@ -21,19 +21,18 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 | ContentProvider | local-required | Preserve exported provider | Runtime caller policy permits app, shell and root only; manifest export alone is not the authorization boundary. |
 | Unicode IME, package/activity/device state | local-required | Preserve | Local APIs and Android services only. |
 | Local triggers, alarm/SMS receivers and task history | local-optional | Preserve | Trigger actions must not launch cloud tasks in the hardened build. |
-| MediaProjection, WebRTC and microphone | local-optional | Preserve | Requested local streaming primitives; WebRTC itself is not removed. Any remote signaling path is separately disabled. |
+| MediaProjection screenshot fallback | local-optional | Preserve | One-off screenshot capture remains; continuous video/audio transport is outside this APK. |
 | SMS, contacts, phone, location and storage | local-optional | Preserve | Dangerous permissions remain ungranted until Android/user approval. SMS cloud relay is disabled separately. |
 | APK installation | local-optional | Preserve | Local operator capability. Portal self-update/download is a distinct external path and is disabled. |
 | Keep-awake and boot/package-replacement restoration | local-required | Preserve | Restoration is limited to previously enabled local services and local scheduling. |
 | Mobilerun device-code/API-key authentication | external/cloud | Disable | `DeviceCodeAuthClient`, session checking and sign-in UI contact external hosts. |
 | Reverse WebSocket and SMS cloud relay | external/cloud | Disable | `ReverseConnectionService`, restart receiver and reporter connect or publish externally. |
 | Cloud task launch, model list, polling and cancellation | external/cloud | Disable | `PortalCloudClient` and task-prompt UI target `cloud.mobilerun.ai`. Local history storage may remain. |
-| Skydive/ChatGPT assistant and OpenAI realtime signaling | external/cloud | Disable | Components, assistant alias and entry UI are removed from the hardened manifest/UI; local WebRTC remains. |
+| WebRTC, stream sessions, device audio and Skydive/ChatGPT | external/media | Remove | Dependency, signaling/RPC, managers, UI, permissions and tests are removed entirely. |
 | Portal self-update and release feed | update/download | Disable | Update receivers, feed URL, APK download/install flow and relaunch path are excluded. Local operator-driven APK install remains. |
 | Phonon model download | update/download | Disable | Download is reachable from Skydive voice initialization; Skydive entry components are excluded. Bundled/local media primitives remain. |
 | QR code library (`zxing`) | external-supporting | Retain initially | Used by cloud sign-in UI. It is inert once sign-in is unavailable; removing shared-source compile dependencies requires a larger source-set split and is not treated as proof of runtime isolation. |
 | OkHttp | mixed | Retain initially | Shared by external clients and potentially reusable local functionality. Runtime entry points and manifest components are the enforced boundary. |
-| MediaPipe audio | external-supporting | Retain initially | Used by Skydive voice; inert without Skydive components. It is not WebRTC and does not create network access by itself. |
 
 ## Manifest inventory
 
@@ -43,7 +42,7 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 - Local UI, screen-capture and permission activities.
 - `MobilerunContentProvider` with runtime UID enforcement.
 - Local server notification action receiver, trigger alarm/boot/SMS receivers and SMS send-result receiver.
-- Permissions supporting the preserved local capabilities, including `INTERNET` because Android requires it for loopback sockets and WebRTC.
+- Permissions supporting the preserved local capabilities, including `INTERNET` for loopback sockets and `FOREGROUND_SERVICE_MEDIA_PROJECTION` for screenshot fallback.
 
 ### Exclude from `localUsb`
 

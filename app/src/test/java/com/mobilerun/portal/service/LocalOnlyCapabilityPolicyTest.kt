@@ -1,7 +1,5 @@
 package com.mobilerun.portal.service
 
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,28 +22,4 @@ class LocalOnlyCapabilityPolicyTest {
         assertTrue(LocalOnlyCapabilityPolicy.allowsUrl(false, "https://example.com/file"))
     }
 
-    @Test
-    fun `local websocket can drive preserved streaming primitives only in local mode`() {
-        assertTrue(LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(true, true, false))
-        assertFalse(LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(false, true, false))
-        assertTrue(LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(false, false, true))
-    }
-
-    @Test
-    fun `local rtc configuration rejects external ICE servers`() {
-        assertTrue(LocalOnlyCapabilityPolicy.rtcConfigurationIsLocal(JSONObject()))
-        assertTrue(
-            LocalOnlyCapabilityPolicy.rtcConfigurationIsLocal(
-                JSONObject().put("iceServers", JSONArray()),
-            ),
-        )
-        assertFalse(
-            LocalOnlyCapabilityPolicy.rtcConfigurationIsLocal(
-                JSONObject().put(
-                    "iceServers",
-                    JSONArray().put(JSONObject().put("urls", "stun:stun.example.com:3478")),
-                ),
-            ),
-        )
-    }
 }

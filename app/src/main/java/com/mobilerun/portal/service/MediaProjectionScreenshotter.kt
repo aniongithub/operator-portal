@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
-import android.hardware.display.VirtualDisplay
 import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
@@ -18,27 +17,17 @@ import android.util.Base64
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
-import com.mobilerun.portal.streaming.WebRtcManager
 import com.mobilerun.portal.ui.ScreenCaptureActivity
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Single-frame MediaProjection-based screenshot path, used on API 26-29 where
- * AccessibilityService.takeScreenshot() (API 30+) is unavailable.
- *
- * When an existing MediaProjection capture is already active, delegates to
- * [WebRtcManager.captureStreamFrame] which taps the current VideoTrack — a fresh
- * MediaProjection cannot run concurrently with the active capture session.
- */
+/** One-off MediaProjection screenshot path for API 26-29. */
 class MediaProjectionScreenshotter private constructor(context: Context) {
-
     private val appContext = context.applicationContext
     private val projectionManager =
         appContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
     private val mainHandler = Handler(Looper.getMainLooper())
-
     private val lock = Any()
     private var pending: PendingCapture? = null
     private var cachedPermission: CachedPermission? = null
@@ -49,225 +38,93 @@ class MediaProjectionScreenshotter private constructor(context: Context) {
         val height: Int,
         val density: Int,
         val timeoutRunnable: Runnable,
-        var usedSharedCaptureSession: Boolean = false,
     )
 
-    private data class CachedPermission(
-        val resultCode: Int,
-        val data: Intent,
-    )
+    private data class CachedPermission(val resultCode: Int, val data: Intent)
 
     fun capture(): CompletableFuture<String> {
-        val webRtc = WebRtcManager.getInstance(appContext)
         val future = CompletableFuture<String>()
         val metrics = resolveDisplayMetrics()
-        val timeoutRunnable = Runnable {
-            completePending("error: screenshot_timeout")
-        }
-        val pendingCapture: PendingCapture
-
-        synchronized(lock) {
+        val timeoutRunnable = Runnable { completePending("error: screenshot_timeout") }
+        val capture = synchronized(lock) {
             if (pending != null) {
                 future.complete("error: screenshot_in_flight")
                 return future
             }
-            pending = PendingCapture(
-                future = future,
-                width = metrics.widthPixels,
-                height = metrics.heightPixels,
-                density = metrics.densityDpi,
-                timeoutRunnable = timeoutRunnable,
-            )
-            pendingCapture = pending!!
+            PendingCapture(
+                future,
+                metrics.widthPixels,
+                metrics.heightPixels,
+                metrics.densityDpi,
+                timeoutRunnable,
+            ).also { pending = it }
         }
-
         mainHandler.postDelayed(timeoutRunnable, CAPTURE_TIMEOUT_MS)
-
-        val captureState = webRtc.getCaptureFastStateSnapshot()
-        Log.d(
-            TAG,
-            "capture: entry reusableSharedCapture=${captureState.reusableFrameSource} captureActive=${captureState.captureActive} mode=${captureState.captureSessionMode} gen=${captureState.generation}",
-        )
-
-        if (captureState.reusableFrameSource) {
-            Log.d(TAG, "capture: reusing active shared capture frame")
-            pendingCapture.usedSharedCaptureSession = true
-            completeFromReusableCapture()
-            return future
-        }
-
-        val cachedGrant = synchronized(lock) {
+        val cached = synchronized(lock) {
             cachedPermission?.let { CachedPermission(it.resultCode, Intent(it.data)) }
         }
-        if (cachedGrant != null) {
-            Log.d(TAG, "capture: reusing cached MediaProjection permission")
-            startSharedCapture(
-                p = pendingCapture,
-                resultCode = cachedGrant.resultCode,
-                data = cachedGrant.data,
-                allowPromptRetry = true,
-            )
-            return future
-        }
-
-        launchPermissionPrompt()
-
-        return future
+        if (cached == null) launchPermissionPrompt()
+        else startScreenshotService(cached.resultCode, cached.data)
+        return capture.future
     }
 
-    fun onPermissionResult(resultCode: Int, data: Intent?) {
-        val p = synchronized(lock) { pending }
-        if (p == null) {
-            Log.w(TAG, "onPermissionResult with no pending capture")
-            return
-        }
+    fun onPermissionResultFromService(resultCode: Int, data: Intent?): CompletableFuture<String> {
+        val capture = synchronized(lock) { pending }
+        if (capture == null) return CompletableFuture.completedFuture("error: no_pending_capture")
         if (resultCode != Activity.RESULT_OK || data == null) {
             clearCachedPermission()
             completePending("error: permission_denied")
-            return
+            return capture.future
         }
-        cachePermission(resultCode, data)
-        val captureState = WebRtcManager.getInstance(appContext).getCaptureFastStateSnapshot()
-        if (captureState.reusableFrameSource) {
-            Log.d(
-                TAG,
-                "capture: permission result can reuse active shared capture frame (mode=${captureState.captureSessionMode}, gen=${captureState.generation})",
-            )
-            p.usedSharedCaptureSession = true
-            completeFromReusableCapture()
-            return
-        }
-        startSharedCapture(p, resultCode, Intent(data))
+        synchronized(lock) { cachedPermission = CachedPermission(resultCode, Intent(data)) }
+        runCapture(capture, resultCode, data, allowPromptRetry = true)
+        return capture.future
     }
 
-    fun onSharedCaptureReady() {
-        Log.d(TAG, "capture: shared capture owner is ready; tapping next frame")
-        completeFromReusableCapture()
-    }
-
-    fun onSharedCaptureFailed(message: String) {
-        val p = synchronized(lock) { pending }
-        if (p == null) {
-            Log.w(TAG, "onSharedCaptureFailed with no pending capture")
-            return
-        }
-        val cachedGrant = synchronized(lock) {
-            cachedPermission?.let { CachedPermission(it.resultCode, Intent(it.data)) }
-        }
-        if (cachedGrant != null) {
-            Log.w(
-                TAG,
-                "Shared capture bootstrap failed ($message); falling back to raw projection capture"
-            )
-            p.usedSharedCaptureSession = false
-            runCapture(
-                p = p,
-                resultCode = cachedGrant.resultCode,
-                data = cachedGrant.data,
-                allowPromptRetry = true,
-            )
-            return
-        }
-        completePending("error: $message")
-    }
-
-    private fun startSharedCapture(
-        p: PendingCapture,
-        resultCode: Int,
-        data: Intent,
-        allowPromptRetry: Boolean = false,
-    ) {
-        p.usedSharedCaptureSession = true
+    private fun startScreenshotService(resultCode: Int, data: Intent) {
         try {
             val intent = Intent(appContext, ScreenCaptureService::class.java).apply {
-                action = ScreenCaptureService.ACTION_PERMISSION_RESULT
-                putExtra(
-                    ScreenCaptureService.EXTRA_CAPTURE_MODE,
-                    ScreenCaptureService.CAPTURE_MODE_SCREENSHOT
-                )
+                action = ScreenCaptureService.ACTION_CAPTURE_SCREENSHOT
                 putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
                 putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data)
-                putExtra(ScreenCaptureService.EXTRA_WIDTH, p.width)
-                putExtra(ScreenCaptureService.EXTRA_HEIGHT, p.height)
-                putExtra(ScreenCaptureService.EXTRA_FPS, SCREENSHOT_CAPTURE_FPS)
             }
             appContext.startForegroundService(intent)
-            Log.d(TAG, "capture: starting shared capture owner")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start shared capture owner", e)
-            p.usedSharedCaptureSession = false
-            runCapture(
-                p = p,
-                resultCode = resultCode,
-                data = data,
-                allowPromptRetry = allowPromptRetry,
-            )
-        }
-    }
-
-    private fun completeFromReusableCapture() {
-        val p = synchronized(lock) { pending } ?: return
-        WebRtcManager.getInstance(appContext).captureStreamFrame().whenComplete { result, error ->
-            if (synchronized(lock) { pending } !== p) {
-                return@whenComplete
-            }
-            val value =
-                when {
-                    error != null -> "error: ${error.message}"
-                    result != null -> result
-                    else -> "error: empty_result"
-                }
-            completePending(value)
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to start screenshot service", error)
+            completePending("error: ${error.message}")
         }
     }
 
     private fun runCapture(
-        p: PendingCapture,
+        capture: PendingCapture,
         resultCode: Int,
         data: Intent,
-        allowPromptRetry: Boolean = false,
+        allowPromptRetry: Boolean,
     ) {
-        Log.d(TAG, "capture: using raw one-off MediaProjection fallback")
-        val thread = HandlerThread("MediaProjectionScreenshot")
-        thread.start()
+        val thread = HandlerThread("MediaProjectionScreenshot").apply { start() }
         val handler = Handler(thread.looper)
-
         handler.post {
             var projection: MediaProjection? = null
-            var virtualDisplay: VirtualDisplay? = null
-            var imageReader: ImageReader? = null
+            var display: android.hardware.display.VirtualDisplay? = null
+            var reader: ImageReader? = null
             val done = AtomicBoolean(false)
-
             fun cleanup() {
-                try {
-                    virtualDisplay?.release()
-                } catch (_: Exception) {
-                }
-                try {
-                    imageReader?.close()
-                } catch (_: Exception) {
-                }
-                try {
-                    projection?.stop()
-                } catch (_: Exception) {
-                }
+                runCatching { display?.release() }
+                runCatching { reader?.close() }
+                runCatching { projection?.stop() }
                 thread.quitSafely()
             }
-
             try {
                 projection = projectionManager.getMediaProjection(resultCode, data)
                 if (projection == null) {
-                    if (allowPromptRetry && requestFreshPermissionPrompt("projection_null")) {
+                    if (allowPromptRetry && requestFreshPermissionPrompt()) {
                         cleanup()
                         return@post
                     }
-                    if (done.compareAndSet(false, true)) {
-                        completePending("error: projection_null")
-                        cleanup()
-                    }
+                    completePending("error: projection_null")
+                    cleanup()
                     return@post
                 }
-
                 projection.registerCallback(object : MediaProjection.Callback() {
                     override fun onStop() {
                         if (done.compareAndSet(false, true)) {
@@ -276,157 +133,107 @@ class MediaProjectionScreenshotter private constructor(context: Context) {
                         }
                     }
                 }, handler)
-
-                imageReader = ImageReader.newInstance(
-                    p.width, p.height, PixelFormat.RGBA_8888, 2
+                reader = ImageReader.newInstance(
+                    capture.width,
+                    capture.height,
+                    PixelFormat.RGBA_8888,
+                    2,
                 )
-                imageReader.setOnImageAvailableListener({ reader ->
+                reader.setOnImageAvailableListener({ source ->
                     if (!done.compareAndSet(false, true)) return@setOnImageAvailableListener
                     var image: Image? = null
                     try {
-                        image = reader.acquireLatestImage()
-                        if (image == null) {
-                            completePending("error: no_image")
-                            return@setOnImageAvailableListener
-                        }
-                        val result = encodeImage(image, p.width, p.height)
-                        completePending(result)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error capturing frame", e)
-                        completePending("error: ${e.message}")
+                        image = source.acquireLatestImage()
+                        completePending(
+                            if (image == null) "error: no_image"
+                            else encodeImage(image, capture.width, capture.height),
+                        )
+                    } catch (error: Exception) {
+                        completePending("error: ${error.message}")
                     } finally {
-                        try {
-                            image?.close()
-                        } catch (_: Exception) {
-                        }
+                        runCatching { image?.close() }
                         cleanup()
                     }
                 }, handler)
-
-                virtualDisplay = projection.createVirtualDisplay(
+                display = projection.createVirtualDisplay(
                     "portal-screenshot",
-                    p.width,
-                    p.height,
-                    p.density,
+                    capture.width,
+                    capture.height,
+                    capture.density,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    imageReader.surface,
+                    reader.surface,
                     null,
                     handler,
                 )
-            } catch (e: Exception) {
-                Log.e(TAG, "Error starting projection capture", e)
-                if (allowPromptRetry && requestFreshPermissionPrompt(
-                        e.message ?: "projection_error"
-                    )
-                ) {
+            } catch (error: Exception) {
+                Log.e(TAG, "Error starting screenshot capture", error)
+                if (allowPromptRetry && requestFreshPermissionPrompt()) {
                     cleanup()
                     return@post
                 }
                 if (done.compareAndSet(false, true)) {
-                    completePending("error: ${e.message}")
+                    completePending("error: ${error.message}")
                     cleanup()
                 }
             }
         }
     }
 
-    private fun launchPermissionPrompt(): Boolean {
-        return try {
-            val intent = Intent(appContext, ScreenCaptureActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                putExtra(ScreenCaptureActivity.EXTRA_MODE, ScreenCaptureActivity.MODE_SCREENSHOT)
-            }
-            appContext.startActivity(intent)
-            Log.d(TAG, "capture: requesting fresh MediaProjection permission")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch ScreenCaptureActivity", e)
-            completePending("error: ${e.message}")
-            false
-        }
+    private fun launchPermissionPrompt(): Boolean = try {
+        appContext.startActivity(Intent(appContext, ScreenCaptureActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        })
+        true
+    } catch (error: Exception) {
+        completePending("error: ${error.message}")
+        false
     }
 
-    private fun requestFreshPermissionPrompt(reason: String): Boolean {
+    private fun requestFreshPermissionPrompt(): Boolean {
         clearCachedPermission()
-        Log.w(TAG, "Cached MediaProjection permission was not reusable ($reason); prompting again")
         return launchPermissionPrompt()
     }
 
-    private fun cachePermission(resultCode: Int, data: Intent) {
-        synchronized(lock) {
-            cachedPermission = CachedPermission(resultCode, Intent(data))
-        }
-    }
+    private fun clearCachedPermission() = synchronized(lock) { cachedPermission = null }
 
-    private fun clearCachedPermission() {
-        synchronized(lock) {
-            cachedPermission = null
-        }
-    }
-
-    private fun encodeImage(image: Image, targetWidth: Int, targetHeight: Int): String {
+    private fun encodeImage(image: Image, width: Int, height: Int): String {
         val plane = image.planes[0]
-        val buffer = plane.buffer
-        val pixelStride = plane.pixelStride
-        val rowStride = plane.rowStride
-        val rowPadding = rowStride - pixelStride * targetWidth
-        val paddedWidth = targetWidth + if (pixelStride > 0) rowPadding / pixelStride else 0
-
-        val raw = Bitmap.createBitmap(paddedWidth, targetHeight, Bitmap.Config.ARGB_8888)
-        raw.copyPixelsFromBuffer(buffer)
-
-        val cropped = if (rowPadding == 0) raw
-        else Bitmap.createBitmap(raw, 0, 0, targetWidth, targetHeight)
-
-        val bos = ByteArrayOutputStream()
-        val ok = cropped.compress(Bitmap.CompressFormat.PNG, 100, bos)
+        val rowPadding = plane.rowStride - plane.pixelStride * width
+        val paddedWidth = width + if (plane.pixelStride > 0) rowPadding / plane.pixelStride else 0
+        val raw = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)
+        raw.copyPixelsFromBuffer(plane.buffer)
+        val cropped = if (rowPadding == 0) raw else Bitmap.createBitmap(raw, 0, 0, width, height)
+        val output = ByteArrayOutputStream()
+        val encoded = cropped.compress(Bitmap.CompressFormat.PNG, 100, output)
         if (cropped !== raw) raw.recycle()
         cropped.recycle()
-
-        if (!ok) {
-            bos.close()
-            return "error: png_encode_failed"
-        }
-        val bytes = bos.toByteArray()
-        bos.close()
-        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+        return if (encoded) Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        else "error: png_encode_failed"
     }
 
     private fun completePending(result: String) {
-        val p = synchronized(lock) {
-            val current = pending
-            pending = null
-            current
-        }
-        if (p != null) {
-            mainHandler.removeCallbacks(p.timeoutRunnable)
-            p.future.complete(result)
-            WebRtcManager
-                .getInstance(appContext)
-                .onSharedCaptureScreenshotCompleted(p.usedSharedCaptureSession)
+        val capture = synchronized(lock) { pending.also { pending = null } }
+        if (capture != null) {
+            mainHandler.removeCallbacks(capture.timeoutRunnable)
+            capture.future.complete(result)
         }
     }
 
     private fun resolveDisplayMetrics(): DisplayMetrics {
-        val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val metrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        wm.defaultDisplay.getRealMetrics(metrics)
-        return metrics
+        val manager = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return DisplayMetrics().also {
+            @Suppress("DEPRECATION")
+            manager.defaultDisplay.getRealMetrics(it)
+        }
     }
 
     companion object {
         private const val TAG = "MediaProjScreenshot"
         private const val CAPTURE_TIMEOUT_MS = 15_000L
-        private const val SCREENSHOT_CAPTURE_FPS = 10
-
-        @Volatile
-        private var instance: MediaProjectionScreenshotter? = null
-
-        fun getInstance(context: Context): MediaProjectionScreenshotter {
-            return instance ?: synchronized(MediaProjectionScreenshotter::class.java) {
+        @Volatile private var instance: MediaProjectionScreenshotter? = null
+        fun getInstance(context: Context): MediaProjectionScreenshotter =
+            instance ?: synchronized(this) {
                 instance ?: MediaProjectionScreenshotter(context).also { instance = it }
             }
-        }
     }
 }

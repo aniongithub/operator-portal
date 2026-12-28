@@ -1,6 +1,5 @@
 package com.mobilerun.portal.service
 
-import org.json.JSONObject
 import java.net.URI
 
 internal object LocalOnlyCapabilityPolicy {
@@ -36,20 +35,10 @@ internal object LocalOnlyCapabilityPolicy {
 
     fun allowsUrl(localOnly: Boolean, value: String): Boolean = !localOnly || isLoopbackUrl(value)
 
-    fun allowsWebSocketStreaming(
-        localOnly: Boolean,
-        isLocalWebSocket: Boolean,
-        isReverseWebSocket: Boolean,
-    ): Boolean = isReverseWebSocket || (localOnly && isLocalWebSocket)
-
     fun shouldRestoreLocalServer(
         noA11yMode: Boolean,
         socketServerEnabled: Boolean,
         websocketEnabled: Boolean,
     ): Boolean = noA11yMode && (socketServerEnabled || websocketEnabled)
 
-    fun rtcConfigurationIsLocal(params: JSONObject): Boolean {
-        val iceServers = params.optJSONArray("iceServers") ?: return true
-        return iceServers.length() == 0
-    }
 }

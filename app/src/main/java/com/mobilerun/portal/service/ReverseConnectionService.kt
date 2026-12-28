@@ -34,7 +34,6 @@ import com.mobilerun.portal.sms.SmsBridgeReporter
 import com.mobilerun.portal.sms.SmsSubscriptionResolver
 import com.mobilerun.portal.state.ConnectionState
 import com.mobilerun.portal.state.ConnectionStateManager
-import com.mobilerun.portal.streaming.WebRtcManager
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.framing.CloseFrame
 import org.java_websocket.handshake.ServerHandshake
@@ -52,33 +51,12 @@ internal fun shouldRedactReverseResponsePayload(normalizedMethod: String): Boole
     normalizedMethod == "clipboard/get" || normalizedMethod == "location/get" || normalizedMethod == "app/deep-link" ||
         normalizedMethod == "app/deep-link/resolve" || normalizedMethod.startsWith("sms/")
 
-internal enum class ReverseMediaRelease {
-    STOP_CAPTURE,
-    STOP_SESSIONS,
-    NONE,
-}
-
-/** A real leave closes with a normal 1000 so the relay stops the device now; reconnect cleanup sends no close frame, so the relay sees an interruption. */
 internal fun closeRelaySocket(client: WebSocketClient, leave: Boolean) {
     when {
         leave -> client.close(CloseFrame.NORMAL, "user")
         client.isOpen -> client.closeConnection(CloseFrame.ABNORMAL_CLOSE, "reconnect")
-        // Still connecting: close() sends no frame and lets the connect thread drop the socket.
         else -> client.close(CloseFrame.ABNORMAL_CLOSE, "reconnect")
     }
-}
-
-/** Capture-only (shared screenshot) captures are left to their own idle stop. */
-internal fun reverseMediaReleaseFor(
-    captureServiceRunning: Boolean,
-    captureSessionMode: WebRtcManager.CaptureSessionMode,
-    streamActive: Boolean,
-): ReverseMediaRelease = when {
-    captureServiceRunning && captureSessionMode == WebRtcManager.CaptureSessionMode.STREAM ->
-        ReverseMediaRelease.STOP_CAPTURE
-
-    streamActive -> ReverseMediaRelease.STOP_SESSIONS
-    else -> ReverseMediaRelease.NONE
 }
 
 internal enum class ReverseForegroundAction {
@@ -452,11 +430,6 @@ class ReverseConnectionService : Service() {
                     sessionChecker.checkIfDue()
                     scheduleSessionCheck()
                     showReverseConnectionToastIfEnoughTimeIsPassed()
-                    WebRtcManager.getExistingInstance()?.let { manager ->
-                        manager.setReverseConnectionService(this@ReverseConnectionService)
-                        manager.onReverseConnectionOpen()
-                        notifyStreamStateAfterReconnect(manager)
-                    }
                 }
 
                 override fun onMessage(message: String?) {
@@ -687,7 +660,6 @@ class ReverseConnectionService : Service() {
         webSocketGeneration.clearReconnect()
         reconnectBackoff.reset()
         handler.removeCallbacksAndMessages(null)
-        ScreenCaptureService.requestStop("user_disconnect")
         reverseMediaReleased = true
         disconnect()
         ConnectionStateManager.setState(ConnectionState.DISCONNECTED)
@@ -723,48 +695,7 @@ class ReverseConnectionService : Service() {
 
     private fun releaseReverseMedia(reason: String) {
         reverseMediaReleased = true
-        val manager = WebRtcManager.getExistingInstance()
-        if (manager == null) {
-            ScreenCaptureService.requestStop(reason)
-            return
-        }
-        val release = reverseMediaReleaseFor(
-            captureServiceRunning = ScreenCaptureService.getInstance() != null,
-            captureSessionMode = manager.getCaptureFastStateSnapshot().captureSessionMode,
-            streamActive = manager.isStreamActive(),
-        )
-        Log.i(TAG, "Releasing reverse media ($reason): $release")
-        when (release) {
-            ReverseMediaRelease.STOP_CAPTURE -> ScreenCaptureService.requestStop(reason)
-            ReverseMediaRelease.STOP_SESSIONS -> {
-                manager.notifyStreamStoppedAsync(reason)
-                manager.requestGracefulStop(reason)
-            }
-
-            ReverseMediaRelease.NONE -> {
-                // Drop a stream request still waiting on the MediaProjection dialog.
-                manager.setStreamRequestId(null)
-                manager.consumePendingIceServers()
-            }
-        }
-    }
-
-    /**
-     * After WS reconnect, check if capture survived but the peer connection died
-     * during the outage. If so, notify the server so it can request a new stream
-     * (which will reuse existing capture via startStreamWithExistingCapture).
-     */
-    private fun notifyStreamStateAfterReconnect(manager: WebRtcManager) {
-        val hasAnySession = manager.getActiveSessionIds().isNotEmpty()
-        if (shouldNotifyStreamStoppedAfterReconnect(
-                manager.isCaptureActive(),
-                manager.isStreamActive(),
-                if (hasAnySession) "active" else null,
-            )
-        ) {
-            // Use async variant — this runs on the WS receive thread
-            manager.notifyStreamStoppedAsync("ws_reconnected")
-        }
+        Log.d(TAG, "No media sessions to release ($reason)")
     }
 
     private fun logNetworkState(prefix: String) {
@@ -952,7 +883,7 @@ class ReverseConnectionService : Service() {
             // Support both integer and string IDs (e.g., UUIDs)
             id = json.opt("id")?.takeIf { it != JSONObject.NULL }
 
-            // Method may be empty for JSON-RPC responses to outgoing messages (e.g., webrtc/offer)
+            // Method may be empty for JSON-RPC responses to outgoing messages.
             val method = json.optString("method", "")
             val normalizedMethod =
                 method.removePrefix("/action/").removePrefix("action.").removePrefix("/")
@@ -996,7 +927,7 @@ class ReverseConnectionService : Service() {
             val dispatcher = resolveActionDispatcher(normalizedMethod)
             if (dispatcher == null) {
                 val error =
-                    "Accessibility Service not ready. Only version, timezone/get, location/get, stream/*, webrtc/*, screen/keepAwake/*, cloud/reconnectAfterRestart/status, global, clipboard/*, app/deep-links, app/deep-link/resolve, sms/*, and triggers/* are available."
+                    "Accessibility Service not ready. Only version, timezone/get, location/get, screen/keepAwake/*, cloud/reconnectAfterRestart/status, global, clipboard/*, app/deep-links, app/deep-link/resolve, sms/*, and triggers/* are available."
                 Log.e(TAG, error)
                 sendErrorResponse(client, id, error, normalizedMethod)
                 return

@@ -27,7 +27,7 @@ Response example:
 | Deep-link discovery / resolution | Query | POST | Yes | Yes, including headless mode |
 | SMS (`sms/*`) | Query + `sms/send` insert | POST | Yes | Yes, including headless mode |
 | APK install | No | No | Yes; `localUsb` accepts loopback URLs only | Yes in `upstream` |
-| WebRTC streaming + signaling | No | No | Yes in `localUsb` with no external ICE servers | Yes in `upstream` |
+| Continuous video/audio streaming | No | No | No | No |
 | `files/*` | No | Yes on Android 11+ | Yes on Android 11+ | Yes on Android 11+ |
 
 Android 8-10 support is a compatibility tier. Core control, screenshots, install flows, and reverse streaming are supported where the transport exposes them. `files/*` remains disabled below Android 11 in the current build.
@@ -105,7 +105,7 @@ Response format:
 | `cloud/reconnectAfterRestart/set` | `enabled` | HTTP and local WebSocket; turns reconnect after restart on or off; enabling requires saved cloud credentials |
 | `cloud/reconnectAfterRestart/status` | - | Returns `enabled` and `credentialsPresent` |
 
-Streaming methods (`stream/start`, `stream/stop`, `webrtc/*`) are only available over reverse connection.
+Streaming methods are not implemented by this APK.
 Screen-awake methods (`screen/keepAwake/*`) are available over local and reverse WebSocket. They are not available over HTTP.
 Trigger management methods (`triggers/*`) are available over the local WebSocket API and reverse connection. See [Triggers and Events](triggers.md) for the exact method list, params, validation rules, and response shape.
 Install is available over local and reverse WebSocket. It is not available over HTTP or the ContentProvider.
@@ -239,7 +239,7 @@ curl -X POST \
 
 All commands use `content://com.mobilerun.portal/`.
 
-The ContentProvider covers core tree/state/keyboard/clipboard/overlay/config and SMS flows. It does not expose direct screenshot, install, or WebRTC streaming endpoints.
+The ContentProvider covers core tree/state/keyboard/clipboard/overlay/config and SMS flows. It does not expose direct screenshot or install endpoints.
 
 Trigger queries and mutations are also available through the same `ContentProvider`, including `triggers/catalog`, `triggers/status`, rule CRUD, enable/disable, test runs, and run history management. See [Triggers and Events](triggers.md) for the full URI list and `rule_json_base64` examples.
 
@@ -257,9 +257,7 @@ adb shell content query --uri content://com.mobilerun.portal/packages
 adb shell content query --uri content://com.mobilerun.portal/auth_token
 adb shell content query --uri content://com.mobilerun.portal/clipboard/get
 adb shell content query --uri content://com.mobilerun.portal/screen_keep_awake_status
-adb shell content query --uri content://com.mobilerun.portal/stream_session_limit
 adb shell content query --uri content://com.mobilerun.portal/cloud/reconnect_after_restart
-adb shell content query --uri content://com.mobilerun.portal/device_audio
 adb shell content query --uri content://com.mobilerun.portal/sms/capabilities
 adb shell content query --uri 'content://com.mobilerun.portal/sms/status?message_id=MSG_ID'
 adb shell "content query --uri 'content://com.mobilerun.portal/sms/messages?box=inbox&limit=10'"
@@ -286,7 +284,6 @@ adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep
 adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep_awake --bind enabled:b:false
 
 # Max concurrent stream viewers, the main stream included (1-5, default 3); applies to new viewers
-adb shell content insert --uri content://com.mobilerun.portal/stream_session_limit --bind limit:i:4
 
 adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind url_base64:s:"d3NzOi8vYXBpLm1vYmlsZXJ1bi5haS92MS9wcm92aWRlcnMvcGVyc29uYWwvam9pbg==" --bind token_base64:s:"WU9VUl9UT0tFTg==" --bind enabled:b:true
 adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind service_key_base64:s:"WU9VUl9LRVk="
@@ -300,9 +297,6 @@ adb shell content insert --uri content://com.mobilerun.portal/cloud/reconnect_af
 adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:true
 adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:false
 
-# Stream media audio with the screen (default on, Android 10+; silent until RECORD_AUDIO is granted)
-adb shell content insert --uri content://com.mobilerun.portal/device_audio --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/device_audio --bind enabled:b:false
 
 adb shell content insert --uri content://com.mobilerun.portal/sms/send \
   --bind phone_number:s:+15550001111 \

@@ -204,9 +204,6 @@
     <string name="install_auto_accept_description">앱 설치 확인 요청을 자동으로 승인합니다</string>
     <string name="keep_screen_awake_label">화면 켜짐 유지</string>
     <string name="keep_screen_awake_description">화면이 꺼지지 않도록 유지하고 제조사별 화면 잠금에서 복구합니다</string>
-    <string name="stream_session_limit_label">최대 동시 스트림 수</string>
-    <string name="stream_session_limit_description">동시에 화면을 볼 수 있는 사용자 수(%1$d~%2$d명)</string>
-    <string name="stream_session_limit_invalid">%1$d~%2$d 범위로 입력하세요</string>
     <string name="keep_screen_awake_notification_title">화면 켜짐 유지</string>
     <string name="keep_screen_awake_notification_text">화면이 꺼지지 않도록 기기를 확인하는 중입니다</string>
     <string name="keep_screen_awake_notification_stop">중지</string>
@@ -226,9 +223,6 @@
     <string name="install_unknown_apps_description">APK 파일 설치를 허용합니다</string>
     <string name="unrestricted_battery_label">배터리 사용 제한 없음</string>
     <string name="unrestricted_battery_description">백그라운드에서도 로컬 서버에 연결할 수 있도록 유지합니다</string>
-    <string name="device_audio_label">기기 오디오</string>
-    <string name="device_audio_description">화면과 함께 미디어 및 게임 소리를 전송합니다. 통화, 알림, 벨소리, 알람, 시스템 소리와 녹음을 차단한 앱의 소리는 전송되지 않습니다.</string>
-    <string name="device_audio_unsupported">Android 10 이상이 필요합니다</string>
     <string name="sms_gateway_label">SMS 게이트웨이</string>
     <string name="sms_gateway_description">API 클라이언트의 문자 메시지 전송 및 읽기를 허용합니다</string>
     <string name="sms_permission_send">전송</string>

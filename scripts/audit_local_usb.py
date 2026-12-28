@@ -32,9 +32,7 @@ REQUIRED_COMPONENTS = {
 
 REQUIRED_PERMISSIONS = {
     "android.permission.INTERNET",
-    "android.permission.RECORD_AUDIO",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
-    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
 }
 
 
@@ -82,7 +80,7 @@ def main() -> None:
 
     print(f"manifest: {args.manifest}")
     print(f"components: {len(components)} checked; external entry points absent")
-    print("preserved: accessibility, loopback servers, ContentProvider, IME, WebRTC/media projection permissions")
+    print("preserved: accessibility, loopback servers, ContentProvider, IME, and screenshot MediaProjection")
 
     if args.apk:
         digest = hashlib.sha256(args.apk.read_bytes()).hexdigest()

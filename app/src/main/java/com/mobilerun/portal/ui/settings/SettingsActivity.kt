@@ -161,14 +161,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         renderLocation()
     }
 
-    private val requestRecordAudioPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { isGranted ->
-        AutoAcceptGate.disarmRecordAudio()
-        configManager.deviceAudioEnabled = isGranted
-        updateDeviceAudioStatus()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -180,7 +172,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         setupDevMode()
         setupServerSettings()
         setupWebSocketSettings()
-        setupStreamSessionLimit()
         setupPermissions()
         setupLocation()
         setupLanguage()
@@ -246,7 +237,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
     override fun onStop() {
         super.onStop()
         configManager.removeListener(this)
-        commitStreamSessionLimitInput(showError = false)
         if (!BuildConfig.LOCAL_ONLY) {
             persistReverseConnectionInputs()
             unregisterUpdateReceivers()
@@ -314,47 +304,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
                 false
             }
         }
-    }
-
-    private fun setupStreamSessionLimit() {
-        binding.textStreamSessionLimitDescription.text = getString(
-            com.mobilerun.portal.R.string.stream_session_limit_description,
-            ConfigManager.MIN_STREAM_SESSION_LIMIT,
-            ConfigManager.MAX_STREAM_SESSION_LIMIT,
-        )
-        binding.inputStreamSessionLimit.setText(configManager.streamSessionLimit.toString())
-        binding.inputStreamSessionLimit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                if (commitStreamSessionLimitInput(showError = true)) {
-                    binding.inputStreamSessionLimit.clearFocus()
-                }
-                true
-            } else {
-                false
-            }
-        }
-        binding.inputStreamSessionLimit.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) commitStreamSessionLimitInput(showError = false)
-        }
-    }
-
-    // Invalid input shows an error on Done and is reverted when the field is left.
-    private fun commitStreamSessionLimitInput(showError: Boolean): Boolean {
-        val min = ConfigManager.MIN_STREAM_SESSION_LIMIT
-        val max = ConfigManager.MAX_STREAM_SESSION_LIMIT
-        val limit = binding.inputStreamSessionLimit.text?.toString()?.toIntOrNull()
-        if (limit != null && limit in min..max) {
-            if (limit != configManager.streamSessionLimit) {
-                configManager.setStreamSessionLimitWithNotification(limit)
-            }
-            return true
-        }
-        if (showError) {
-            binding.inputStreamSessionLimit.error = getString(com.mobilerun.portal.R.string.stream_session_limit_invalid, min, max)
-        } else {
-            updateStreamSessionLimitUi(configManager.streamSessionLimit)
-        }
-        return false
     }
 
     private fun setupReverseConnectionSettings() {
@@ -560,19 +509,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
             }
             // Revert visual state until onResume confirms change
             binding.switchUnrestrictedBattery.isChecked = !binding.switchUnrestrictedBattery.isChecked
-        }
-
-        binding.switchDeviceAudio.setOnCheckedChangeListener { _, isChecked ->
-            if (suppressDeviceAudioSwitchCallback) return@setOnCheckedChangeListener
-            when {
-                !isChecked -> configManager.deviceAudioEnabled = false
-                hasRecordAudioPermission() -> configManager.deviceAudioEnabled = true
-                // The result turns the flag on, or a denial turns the switch back off.
-                else -> {
-                    AutoAcceptGate.armRecordAudio()
-                    requestRecordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            }
         }
 
         binding.switchSmsGateway.setOnCheckedChangeListener { _, isChecked ->
@@ -1231,7 +1167,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         updateSocketServerPortUi(configManager.socketServerPort)
         updateWebSocketEnabledUi(configManager.websocketEnabled)
         updateWebSocketPortUi(configManager.websocketPort)
-        updateStreamSessionLimitUi(configManager.streamSessionLimit)
         binding.switchKeepScreenAwake.isChecked = configManager.keepScreenAwakeEnabled
         updateReconnectAfterRestartUi()
     }
@@ -1271,15 +1206,6 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         }
     }
 
-    private fun updateStreamSessionLimitUi(limit: Int) {
-        val current = binding.inputStreamSessionLimit.text?.toString()
-        val expected = limit.toString()
-        if (current != expected) {
-            binding.inputStreamSessionLimit.setText(expected)
-        }
-        binding.inputStreamSessionLimit.error = null
-    }
-
     private fun updatePermissionSwitches() {
         // Notification Access
         binding.switchNotificationAccess.isChecked = isNotificationServiceEnabled()
@@ -1301,24 +1227,8 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
 
         binding.switchUnrestrictedBattery.isChecked = isIgnoringBatteryOptimizations()
 
-        updateDeviceAudioStatus()
         updateSmsDiagnosticsStatus()
     }
-
-    // Playback capture needs Android 10+; the switch shows on only while the flag and permission are both set.
-    private fun updateDeviceAudioStatus() {
-        val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-        binding.switchDeviceAudio.isEnabled = supported
-        binding.textDeviceAudioDescription.setText(
-            if (supported) R.string.device_audio_description else R.string.device_audio_unsupported,
-        )
-        suppressDeviceAudioSwitchCallback = true
-        binding.switchDeviceAudio.isChecked = supported && configManager.deviceAudioEnabled && hasRecordAudioPermission()
-        suppressDeviceAudioSwitchCallback = false
-    }
-
-    private fun hasRecordAudioPermission(): Boolean =
-        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private fun isIgnoringBatteryOptimizations(): Boolean =
         getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
@@ -1407,21 +1317,9 @@ class SettingsActivity : AppCompatActivity(), ConfigManager.ConfigChangeListener
         }
     }
 
-    override fun onDeviceAudioEnabledChanged(enabled: Boolean) {
-        runOnUiThread {
-            updateDeviceAudioStatus()
-        }
-    }
-
     override fun onReconnectAfterRestartEnabledChanged(enabled: Boolean) {
         runOnUiThread {
             updateReconnectAfterRestartUi()
-        }
-    }
-
-    override fun onStreamSessionLimitChanged(limit: Int) {
-        runOnUiThread {
-            updateStreamSessionLimitUi(limit)
         }
     }
 

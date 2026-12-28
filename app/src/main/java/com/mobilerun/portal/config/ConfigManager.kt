@@ -28,7 +28,6 @@ class ConfigManager private constructor(private val context: Context) {
         private const val DEVICE_PREFS_NAME = "mobilerun_device"
         private const val SECRET_PREFS_NAME = "mobilerun_secrets"
         private const val SMS_PREFS_NAME = "mobilerun_sms"
-        private const val AUDIO_PREFS_NAME = "mobilerun_audio"
         private const val KEY_OVERLAY_VISIBLE = "overlay_visible"
         private const val KEY_OVERLAY_OFFSET = "overlay_offset"
         private const val KEY_AUTO_OFFSET_ENABLED = "auto_offset_enabled"
@@ -39,7 +38,6 @@ class ConfigManager private constructor(private val context: Context) {
         // WebSocket & Events
         private const val KEY_WEBSOCKET_ENABLED = "websocket_enabled"
         private const val KEY_WEBSOCKET_PORT = "websocket_port"
-        private const val KEY_STREAM_SESSION_LIMIT = "stream_session_limit"
         private const val KEY_REVERSE_CONNECTION_URL = "reverse_connection_url"
         private const val KEY_REVERSE_CONNECTION_TOKEN = "reverse_connection_token"
         private const val KEY_REVERSE_CONNECTION_ENABLED = "reverse_connection_enabled"
@@ -61,8 +59,6 @@ class ConfigManager private constructor(private val context: Context) {
         private const val KEY_SMS_CLOUD_ENABLED = "sms_cloud_enabled"
         private const val KEY_LOCATION_SHARING_ENABLED = "location_sharing_enabled"
         private const val KEY_SMS_CLOUD_SUBSCRIPTION_ID = "sms_cloud_subscription_id"
-        private const val KEY_DEVICE_AUDIO_ENABLED = "device_audio_enabled"
-        private const val KEY_DEVICE_AUDIO_PERMISSION_PROMPTED = "device_audio_permission_prompted"
         private const val KEY_KEEP_ALIVE_LAST_RECOVERY_AT_MS = "keep_alive_last_recovery_at_ms"
         private const val KEY_KEEP_ALIVE_LAST_RECOVERY_ATTEMPT_AT_MS =
             "keep_alive_last_recovery_attempt_at_ms"
@@ -113,9 +109,6 @@ class ConfigManager private constructor(private val context: Context) {
         private const val DEFAULT_OFFSET = 0
         private const val DEFAULT_SOCKET_PORT = 8080
         private const val DEFAULT_WEBSOCKET_PORT = 8081
-        const val DEFAULT_STREAM_SESSION_LIMIT = 3
-        const val MIN_STREAM_SESSION_LIMIT = 1
-        const val MAX_STREAM_SESSION_LIMIT = 5
         private const val DEFAULT_REVERSE_CONNECTION_URL =
             "wss://api.mobilerun.ai/v1/providers/personal/join"
 
@@ -146,9 +139,6 @@ class ConfigManager private constructor(private val context: Context) {
         context.getSharedPreferences(SMS_PREFS_NAME, Context.MODE_PRIVATE)
 
     // Excluded from backup and device transfer, so a restore never re-enables device audio.
-    private val audioPrefs: SharedPreferences =
-        context.getSharedPreferences(AUDIO_PREFS_NAME, Context.MODE_PRIVATE)
-
     init {
         migrateSecretPrefsIfNeeded()
         if (sharedPrefs.contains(KEY_REVERSE_CONNECTION_ENABLED)) {
@@ -266,19 +256,6 @@ class ConfigManager private constructor(private val context: Context) {
         get() = sharedPrefs.getInt(KEY_WEBSOCKET_PORT, DEFAULT_WEBSOCKET_PORT)
         set(value) {
             sharedPrefs.edit { putInt(KEY_WEBSOCKET_PORT, value) }
-        }
-
-    // Max concurrent WebRTC stream sessions, the primary stream included
-    var streamSessionLimit: Int
-        get() = sharedPrefs.getInt(KEY_STREAM_SESSION_LIMIT, DEFAULT_STREAM_SESSION_LIMIT)
-            .coerceIn(MIN_STREAM_SESSION_LIMIT, MAX_STREAM_SESSION_LIMIT)
-        set(value) {
-            sharedPrefs.edit {
-                putInt(
-                    KEY_STREAM_SESSION_LIMIT,
-                    value.coerceIn(MIN_STREAM_SESSION_LIMIT, MAX_STREAM_SESSION_LIMIT),
-                )
-            }
         }
 
     // Reverse Connection URL
@@ -589,22 +566,6 @@ class ConfigManager private constructor(private val context: Context) {
     /** Runs after a settings reset so SMS records older than 24 h are dropped (set by PortalApplication). */
     @Volatile
     var onSmsReset: (() -> Unit)? = null
-
-    // Set only from Settings and the ContentProvider; streaming also needs RECORD_AUDIO.
-    var deviceAudioEnabled: Boolean
-        get() = audioPrefs.getBoolean(KEY_DEVICE_AUDIO_ENABLED, true)
-        set(value) {
-            if (deviceAudioEnabled == value) return
-            audioPrefs.edit { putBoolean(KEY_DEVICE_AUDIO_ENABLED, value) }
-            listeners.forEach { it.onDeviceAudioEnabledChanged(value) }
-        }
-
-    // Set once Portal has asked for RECORD_AUDIO on its own; the Settings switch can still ask.
-    var deviceAudioPermissionPrompted: Boolean
-        get() = audioPrefs.getBoolean(KEY_DEVICE_AUDIO_PERMISSION_PROMPTED, false)
-        set(value) {
-            audioPrefs.edit { putBoolean(KEY_DEVICE_AUDIO_PERMISSION_PROMPTED, value) }
-        }
 
     var keepAliveLastRecoveryAtMs: Long
         get() = sharedPrefs.getLong(KEY_KEEP_ALIVE_LAST_RECOVERY_AT_MS, 0L)
@@ -966,9 +927,7 @@ class ConfigManager private constructor(private val context: Context) {
         fun onKeepScreenAwakeEnabledChanged(enabled: Boolean) {}
         fun onSmsGatewayEnabledChanged(enabled: Boolean) {}
         fun onSmsCloudEnabledChanged(enabled: Boolean) {}
-        fun onDeviceAudioEnabledChanged(enabled: Boolean) {}
         fun onReconnectAfterRestartEnabledChanged(enabled: Boolean) {}
-        fun onStreamSessionLimitChanged(limit: Int) {}
 
         fun onProductionModeChanged(enabled: Boolean) {}
     }
@@ -1031,12 +990,6 @@ class ConfigManager private constructor(private val context: Context) {
     fun setWebSocketPortWithNotification(port: Int) {
         websocketPort = port
         listeners.forEach { it.onWebSocketPortChanged(port) }
-    }
-
-    fun setStreamSessionLimitWithNotification(limit: Int) {
-        val clamped = limit.coerceIn(MIN_STREAM_SESSION_LIMIT, MAX_STREAM_SESSION_LIMIT)
-        streamSessionLimit = clamped
-        listeners.forEach { it.onStreamSessionLimitChanged(clamped) }
     }
 
     fun setKeepScreenAwakeEnabledWithNotification(enabled: Boolean) {
@@ -1170,7 +1123,6 @@ class ConfigManager private constructor(private val context: Context) {
             putInt(KEY_SOCKET_SERVER_PORT, DEFAULT_SOCKET_PORT)
             putBoolean(KEY_WEBSOCKET_ENABLED, false)
             putInt(KEY_WEBSOCKET_PORT, DEFAULT_WEBSOCKET_PORT)
-            putInt(KEY_STREAM_SESSION_LIMIT, DEFAULT_STREAM_SESSION_LIMIT)
             putString(KEY_REVERSE_CONNECTION_URL, DEFAULT_REVERSE_CONNECTION_URL)
             putString(KEY_REVERSE_CONNECTION_TOKEN, "")
             putBoolean(KEY_REVERSE_CONNECTION_ENABLED, false)
@@ -1182,7 +1134,6 @@ class ConfigManager private constructor(private val context: Context) {
             putBoolean("screen_share_auto_accept_enabled", true)
         }
         smsPrefs.edit(commit = true) { clear() }
-        audioPrefs.edit(commit = true) { clear() }
         onSmsReset?.invoke()
         // Notify listeners
         listeners.forEach {
@@ -1195,9 +1146,7 @@ class ConfigManager private constructor(private val context: Context) {
             it.onKeepScreenAwakeEnabledChanged(false)
             it.onSmsGatewayEnabledChanged(false)
             it.onSmsCloudEnabledChanged(false)
-            it.onDeviceAudioEnabledChanged(true)
             it.onReconnectAfterRestartEnabledChanged(false)
-            it.onStreamSessionLimitChanged(DEFAULT_STREAM_SESSION_LIMIT)
             it.onProductionModeChanged(false)
         }
     }

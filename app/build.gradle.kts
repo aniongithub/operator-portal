@@ -79,17 +79,6 @@ android {
     kotlinOptions {
         jvmTarget = "1.8"
     }
-    packaging {
-        jniLibs {
-            // Text-to-speech needs only MediaPipe's audio library, and Phonon runs on arm64 phones only.
-            excludes += setOf(
-                "**/libmediapipe_tasks_jni.so",
-                "**/armeabi-v7a/libmediapipe_tasks_audio_jni.so",
-                "**/x86/libmediapipe_tasks_audio_jni.so",
-                "**/x86_64/libmediapipe_tasks_audio_jni.so",
-            )
-        }
-    }
 }
 
 dependencies {
@@ -100,10 +89,8 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.java.websocket)
-    implementation(libs.webrtc)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
-    implementation(libs.mediapipe.tasks.audio)
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.mockk)

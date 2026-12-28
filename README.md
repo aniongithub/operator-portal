@@ -26,12 +26,12 @@ The hardened build retains:
 - Unicode keyboard, clipboard, package/activity/device state, and deep-link inspection.
 - Authenticated local HTTP, WebSocket JSON-RPC/events, and shell ContentProvider APIs.
 - Local triggers, schedules, event history, keep-awake policy, and package-replacement/boot restoration.
-- MediaProjection, WebRTC, microphone/device-audio primitives, and configurable concurrent stream sessions.
+- Accessibility screenshots and one-off MediaProjection screenshot fallback.
 - Local file operations and loopback-sourced APK installation.
 - Optional SMS, contacts, phone, location, notification, storage, and install capabilities when the user grants their Android permissions.
 - Explicit no-accessibility mode for local endpoints that do not require accessibility state.
 
-WebRTC is preserved. In `localUsb`, signaling is accepted over the authenticated local WebSocket and external ICE servers are rejected.
+Video and audio transport are intentionally outside this APK. A future host-side component may use scrcpy; this repository contains no scrcpy, WebRTC, or operator runtime semantics.
 
 ## Removed behavior
 
@@ -163,7 +163,7 @@ Real hardware is still required to validate:
 - Pixel and OEM boot, package-upgrade, battery, freezer, and foreground-service policies.
 - Reachability through physical Wi-Fi interfaces.
 - Telephony, SMS, contacts, and real location providers.
-- Microphone, playback capture, MediaProjection consent, and WebRTC quality/latency.
+- MediaProjection consent and screenshot behavior on physical devices.
 - Permission revocation and dedicated-device policy behavior.
 
 Do not treat emulator or Redroid results as proof of those hardware properties.

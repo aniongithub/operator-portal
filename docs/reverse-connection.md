@@ -189,64 +189,9 @@ from reverse-connection logs because URIs can contain credentials.
 }
 ```
 
-## Streaming (WebRTC)
+## Media transport
 
-Streaming commands are only supported over reverse connection.
-
-### Server → device
-
-- `stream/start`
-  - Params: `width`, `height`, `maxWidth`, `maxHeight`, `fps`, `sessionId`, `waitForOffer`, `iceServers`
-- `stream/stop`
-- `webrtc/answer` (for device-generated offers)
-  - Params: `sdp`
-- `webrtc/offer` (when `waitForOffer=true`)
-  - Params: `sdp`, `sessionId`
-- `webrtc/ice`
-  - Params: `candidate`, `sdpMid`, `sdpMLineIndex`, `sessionId`
-
-`iceServers` is an array of objects with `urls` and optional `username`/`credential`.
-
-`width`/`height` request an absolute capture size (legacy behavior, unchanged).
-`maxWidth`/`maxHeight` request a bounding box instead: the device aspect-fits its
-own screen into that box (no upscaling), like scrcpy's `--max-size`. They are an
-atomic pair — both must be present and positive, otherwise the pair is ignored.
-When present, `maxWidth`/`maxHeight` take precedence over `width`/`height`. If the
-fit can't be computed (display read failure or the fit falls outside the
-supported capture bounds), the cap is treated as absent and the device falls
-back to its default auto-sized capture — which may be larger than the
-requested box. `webrtc/connect` and `webrtc/rtcConfiguration` accept the same
-`width`/`height`/`maxWidth`/`maxHeight` params. Size params (absolute and cap
-alike) govern the shared capture: they are honored when a stream starts or
-reuses the capture as the primary session, while secondary sessions always
-inherit the primary's capture size and ignore their own size params. Because
-the device may adjust the requested size, consumers must read the actual frame
-dimensions from the decoder rather than assuming the requested size was
-honored exactly.
-
-### Device → server
-
-- `events/device`
-  - Params: exact Portal event object `{ type, timestamp, payload? }`
-- `stream/ready` (sent when capture is ready)
-  - Params: `sessionId`
-- `webrtc/offer` (device-generated offer)
-  - Params: `sdp`
-- `webrtc/ice`
-  - Params: `candidate`, `sdpMid`, `sdpMLineIndex`, `sessionId`
-- `stream/error`
-  - Params: `error`, `message`, `sessionId`
-- `stream/stopped`
-  - Params: `reason`, `sessionId`
-
-### Streaming notes
-
-- On Android 13+, notification permission is required to show the background streaming prompt.
-- **Auto-accept Screen Share** in Settings can click the MediaProjection dialog and Portal's own Record audio prompt automatically: **While using the app** on Android 11+, **Allow** on Android 10.
-- `stream/start` may return `prompting_user` or `waiting_for_user_notification_tap` while waiting for permission.
-- If the offer has an audio m-line (`recvonly` or `sendrecv`), the Portal answers it with the phone's media audio (Opus, `sendonly`) on Android 10+ when the **Device Audio** switch in Settings is on (the default); otherwise, and for offers without audio, the stream is video-only. Audio stays silent until Record audio is granted, then starts within about 2 seconds without a reconnect.
-- With **Device Audio** on and Record audio not granted, Portal asks for it once, right after the screen-share consent of the first stream that needs one. Headless: `adb shell pm grant com.mobilerun.portal android.permission.RECORD_AUDIO`; turn it off with `adb shell content insert --uri content://com.mobilerun.portal/device_audio --bind enabled:b:false`; `content query` on the same URI returns `enabled`, `permissionGranted` and `supported`.
-- Media and game audio is streamed. Calls, notifications, ringtones, alarms, system sounds and apps that block capture stay silent.
+Continuous video/audio transport and WebRTC signaling are not implemented by this APK. Screenshot APIs remain available; a separate host component may own scrcpy transport.
 
 ## Configure via ContentProvider (optional)
 

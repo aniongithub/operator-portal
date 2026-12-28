@@ -45,7 +45,7 @@ class LocalUsbConformanceInstrumentedTest {
         assertTrue(
             android.Manifest.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION in requestedPermissions,
         )
-        assertTrue(android.Manifest.permission.RECORD_AUDIO in requestedPermissions)
+        assertFalse(android.Manifest.permission.RECORD_AUDIO in requestedPermissions)
     }
 
     @Test

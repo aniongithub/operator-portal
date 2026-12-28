@@ -3,17 +3,6 @@
 
     <issue
         id="InlinedApi"
-        message="Field requires API level 31 (current min is 30): `android.media.AudioDeviceInfo#TYPE_BLE_HEADSET`"
-        errorLine1="            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID,"
-        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveService.kt"
-            line="45"
-            column="49"/>
-    </issue>
-
-    <issue
-        id="InlinedApi"
         message="Field requires API level 33 (current min is 26): `android.content.pm.PackageManager#FEATURE_TELEPHONY_MESSAGING`"
         errorLine1="        hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -57,17 +46,6 @@
     </issue>
 
     <issue
-        id="NewApi"
-        message="Field requires API level 30 (current min is 26): `android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction#ACTION_IME_ENTER`"
-        errorLine1="        return if (node.performAction(AccessibilityAction.ACTION_IME_ENTER.id)) Outcome.DONE else Outcome.REFUSED"
-        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/Typist.kt"
-            line="235"
-            column="39"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 34"
@@ -76,17 +54,6 @@
             file="build.gradle.kts"
             line="13"
             column="9"/>
-    </issue>
-
-    <issue
-        id="StartActivityAndCollapseDeprecated"
-        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead."
-        errorLine1="    private fun startLegacy(intent: Intent) = startActivityAndCollapse(intent)"
-        errorLine2="                                                                       ~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveActivities.kt"
-            line="141"
-            column="72"/>
     </issue>
 
     <issue
@@ -118,7 +85,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="548"
+            line="497"
             column="33"/>
     </issue>
 
@@ -162,7 +129,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/ReverseConnectionService.kt"
-            line="804"
+            line="735"
             column="17"/>
     </issue>
 
@@ -173,7 +140,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/ReverseConnectionService.kt"
-            line="810"
+            line="741"
             column="17"/>
     </issue>
 
@@ -184,30 +151,19 @@
         errorLine2="            ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/ScreenCaptureService.kt"
-            line="230"
+            line="54"
             column="13"/>
     </issue>
 
     <issue
         id="ForegroundServiceType"
         message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
-        errorLine1="            startForeground(NOTIFICATION_ID, createNotification())"
+        errorLine1="            startForeground(NOTIFICATION_ID, notification)"
         errorLine2="            ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/ScreenCaptureService.kt"
-            line="236"
+            line="60"
             column="13"/>
-    </issue>
-
-    <issue
-        id="ForegroundServiceType"
-        message="To call `Service.startForeground()`, the `&lt;service>` element of manifest file must have the `foregroundServiceType` attribute specified"
-        errorLine1="    private fun goForeground() = startForeground(NOTIFICATION_ID, notification(getString(R.string.skydive_connecting)),"
-        errorLine2="                                 ~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveService.kt"
-            line="143"
-            column="34"/>
     </issue>
 
     <issue
@@ -327,7 +283,7 @@
         errorLine2="               ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="15"
+            line="14"
             column="16"/>
     </issue>
 
@@ -338,19 +294,8 @@
         errorLine2="                     ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="16"
+            line="15"
             column="22"/>
-    </issue>
-
-    <issue
-        id="GradleDependency"
-        message="A newer version of com.google.mediapipe:tasks-audio than 1.4.0 is available: 1.5.0"
-        errorLine1="mediapipe = &quot;1.4.0&quot;"
-        errorLine2="            ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="18"
-            column="13"/>
     </issue>
 
     <issue
@@ -360,7 +305,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="315"
+            line="249"
             column="13"/>
     </issue>
 
@@ -410,23 +355,12 @@
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of io.github.webrtc-sdk:android than 137.7151.05 is available: 150.7871.10"
-        errorLine1="webrtc = &quot;137.7151.05&quot;"
-        errorLine2="         ~~~~~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="NewerVersionAvailable"
         message="A newer version of com.squareup.okhttp3:okhttp than 4.12.0 is available: 5.5.1"
         errorLine1="okhttp = &quot;4.12.0&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="14"
+            line="13"
             column="10"/>
     </issue>
 
@@ -437,7 +371,7 @@
         errorLine2="        ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="17"
+            line="16"
             column="9"/>
     </issue>
 
@@ -459,7 +393,7 @@
         errorLine2="        ~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/MobilerunAccessibilityService.kt"
-            line="394"
+            line="380"
             column="9"/>
     </issue>
 
@@ -470,7 +404,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="315"
+            line="249"
             column="13"/>
     </issue>
 
@@ -492,7 +426,7 @@
         errorLine2="                                                     ^">
         <location
             file="src/main/res/values/strings.xml"
-            line="679"
+            line="673"
             column="54"/>
     </issue>
 
@@ -558,7 +492,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="372"
+            line="366"
             column="5"/>
     </issue>
 
@@ -569,7 +503,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="377"
+            line="371"
             column="5"/>
     </issue>
 
@@ -580,7 +514,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="378"
+            line="372"
             column="5"/>
     </issue>
 
@@ -591,7 +525,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="391"
+            line="385"
             column="5"/>
     </issue>
 
@@ -602,7 +536,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="411"
+            line="405"
             column="5"/>
     </issue>
 
@@ -613,7 +547,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="662"
+            line="656"
             column="5"/>
     </issue>
 
@@ -624,7 +558,7 @@
         errorLine2="         ~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="204"
+            line="138"
             column="10"/>
     </issue>
 
@@ -751,53 +685,9 @@
 
     <issue
         id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 24"
-        errorLine1="    @RequiresApi(Build.VERSION_CODES.N)"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveActivities.kt"
-            line="140"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q` is never true here"
-        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) null"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveVoice.kt"
-            line="264"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
         message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`.">
         <location
             file="src/main/res/mipmap-anydpi-v26"/>
-    </issue>
-
-    <issue
-        id="StaticFieldLeak"
-        message="Do not place Android context classes in static fields (static reference to `SkydiveService` which has field `a11y` pointing to `AccessibilityService`); this is a memory leak"
-        errorLine1="        @Volatile private var current: SkydiveService? = null"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveService.kt"
-            line="48"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="StaticFieldLeak"
-        message="Do not place Android context classes in static fields (static reference to `WebRtcManager` which has field `context` pointing to `Context`); this is a memory leak"
-        errorLine1="        @Volatile"
-        errorLine2="        ^">
-        <location
-            file="src/main/java/com/mobilerun/portal/streaming/WebRtcManager.kt"
-            line="60"
-            column="9"/>
     </issue>
 
     <issue
@@ -807,7 +697,7 @@
         errorLine2="                             ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1338"
+            line="1323"
             column="30"/>
     </issue>
 
@@ -818,7 +708,7 @@
         errorLine2="                         ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1386"
+            line="1371"
             column="26"/>
     </issue>
 
@@ -840,19 +730,8 @@
         errorLine2="                         ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="798"
+            line="790"
             column="26"/>
-    </issue>
-
-    <issue
-        id="DisableBaselineAlignment"
-        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
-        errorLine1="            &lt;LinearLayout"
-        errorLine2="             ~~~~~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_settings.xml"
-            line="357"
-            column="14"/>
     </issue>
 
     <issue
@@ -941,6 +820,17 @@
             file="src/main/res/layout/keyboard_view.xml"
             line="5"
             column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.activity_skydive_say` appears to be unused"
+        errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/layout/activity_skydive_say.xml"
+            line="2"
+            column="1"/>
     </issue>
 
     <issue
@@ -1143,9 +1033,31 @@
 
     <issue
         id="UnusedResources"
+        message="The resource `R.layout.dialog_skydive_options` appears to be unused"
+        errorLine1="&lt;ScrollView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/layout/dialog_skydive_options.xml"
+            line="2"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
         message="The resource `R.mipmap.ic_launcher_round` appears to be unused">
         <location
             file="src/main/res/mipmap-hdpi/ic_launcher_round.webp"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.ic_skydive` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/ic_skydive.xml"
+            line="3"
+            column="1"/>
     </issue>
 
     <issue
@@ -1195,6 +1107,17 @@
         errorLine2="^">
         <location
             file="src/main/res/drawable/seekbar_thumb.xml"
+            line="2"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.skydive_badge` appears to be unused"
+        errorLine1="&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:shape=&quot;oval&quot;>"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/skydive_badge.xml"
             line="2"
             column="1"/>
     </issue>
@@ -1322,12 +1245,23 @@
 
     <issue
         id="UnusedResources"
+        message="The resource `R.string.media_projection_auto_accept_failed` appears to be unused"
+        errorLine1="    &lt;string name=&quot;media_projection_auto_accept_failed&quot;>Screen share auto-accept failed. Please accept manually.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="198"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
         message="The resource `R.string.logout` appears to be unused"
         errorLine1="    &lt;string name=&quot;logout&quot;>Logout&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="258"
+            line="252"
             column="13"/>
     </issue>
 
@@ -1338,7 +1272,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="294"
+            line="288"
             column="13"/>
     </issue>
 
@@ -1349,7 +1283,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="305"
+            line="299"
             column="13"/>
     </issue>
 
@@ -1360,7 +1294,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="306"
+            line="300"
             column="13"/>
     </issue>
 
@@ -1371,7 +1305,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="307"
+            line="301"
             column="13"/>
     </issue>
 
@@ -1382,7 +1316,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="308"
+            line="302"
             column="13"/>
     </issue>
 
@@ -1393,7 +1327,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="309"
+            line="303"
             column="13"/>
     </issue>
 
@@ -1404,7 +1338,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="310"
+            line="304"
             column="13"/>
     </issue>
 
@@ -1415,7 +1349,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="356"
+            line="350"
             column="13"/>
     </issue>
 
@@ -1426,7 +1360,513 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="359"
+            line="353"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.stream_cloud_connected_toast` appears to be unused"
+        errorLine1="    &lt;string name=&quot;stream_cloud_connected_toast&quot;>Cloud stream connected&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="658"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_card_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_card_title&quot;>ChatGPT Skydive&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="669"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_card_body` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_card_body&quot;>Talk to ChatGPT while it sees your screen and taps, types and draws for you.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="670"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_note` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_note&quot;>Uses your ChatGPT plan. Your screen is shared with ChatGPT only while a session runs, and you can stop it any time.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="671"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_sign_in` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_sign_in&quot;>Sign in with ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="672"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_signing_in` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_signing_in&quot;>Finish signing in in your browser…&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="673"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_signed_in` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_signed_in&quot;>Signed in with ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="674"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_signed_in_as` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_signed_in_as&quot;>Signed in as %1$s&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="675"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_signed_in_toast` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_signed_in_toast&quot;>Signed in with ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="676"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_cancel` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_cancel&quot;>Cancel&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="677"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_talk` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_talk&quot;>Talk to ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="678"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_stop` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_stop&quot;>Stop&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="679"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_connecting` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_connecting&quot;>Connecting…&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="680"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_listening` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_listening&quot;>Listening&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="681"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_muted` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_muted&quot;>Microphone off&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="682"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_live` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_live&quot;>ChatGPT is using your phone&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="683"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_options` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_options&quot;>Skydive options&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="684"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_effort_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_effort_title&quot;>How hard ChatGPT thinks&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="685"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_effort_low` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_effort_low&quot;>Fast&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="686"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_effort_medium` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_effort_medium&quot;>Balanced&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="687"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_effort_high` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_effort_high&quot;>Thorough&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="688"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_speak_replies` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_speak_replies&quot;>Read replies aloud&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="689"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_speaking_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_speaking_title&quot;>While ChatGPT speaks&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="690"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_speaking_pause` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_speaking_pause&quot;>Pause the microphone&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="691"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_speaking_listen` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_speaking_listen&quot;>Keep listening&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="692"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_speaking_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_speaking_hint&quot;>Keep listening lets you interrupt ChatGPT. It relies on your phone\&apos;s echo cancellation, so on some phones ChatGPT may hear its own voice.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="693"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_sign_out` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_sign_out&quot;>Sign out&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="694"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_close` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_close&quot;>Close&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="695"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_mute` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_mute&quot;>Turn microphone off&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="696"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_unmute` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_unmute&quot;>Turn microphone on&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="697"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_type` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_type&quot;>Type to ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="698"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_say_hint` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_say_hint&quot;>Tell ChatGPT what to do&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="699"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_say_send` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_say_send&quot;>Send&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="700"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_say_busy` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_say_busy&quot;>ChatGPT is still receiving your last message&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="701"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_channel` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_channel&quot;>ChatGPT Skydive&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="702"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_notification_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_notification_title&quot;>ChatGPT is using your phone&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="703"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_tile` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_tile&quot;>Skydive&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="704"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_unsupported` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_unsupported&quot;>Skydive needs Android 11 or newer&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="705"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_no_access` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_no_access&quot;>This ChatGPT account doesn\&apos;t have Skydive yet.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="706"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_sign_in_first` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_sign_in_first&quot;>Sign in with ChatGPT in Portal first&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="707"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_accessibility` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_accessibility&quot;>Turn on Portal\&apos;s accessibility service to use Skydive&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="708"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_microphone` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_microphone&quot;>Skydive needs the microphone to hear you&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="709"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_generic` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_generic&quot;>Skydive couldn\&apos;t start&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="710"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_connection` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_connection&quot;>Lost the connection to ChatGPT&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="711"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_share_stopped` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_share_stopped&quot;>Screen sharing stopped&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="712"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.skydive_error_time_limit` appears to be unused"
+        errorLine1="    &lt;string name=&quot;skydive_error_time_limit&quot;>Skydive stopped after 30 minutes&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="713"
             column="13"/>
     </issue>
 
@@ -1439,6 +1879,17 @@
             file="src/main/res/values/themes.xml"
             line="121"
             column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.layout.view_skydive_card` appears to be unused"
+        errorLine1="&lt;com.google.android.material.card.MaterialCardView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/layout/view_skydive_card.xml"
+            line="2"
+            column="1"/>
     </issue>
 
     <issue
@@ -1488,12 +1939,12 @@
     <issue
         id="TooManyViews"
         message="`activity_main.xml` has more than 80 views, bad for performance"
-        errorLine1="                                &lt;com.google.android.material.button.MaterialButton"
-        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                        &lt;LinearLayout"
+        errorLine2="                         ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="776"
-            column="34"/>
+            line="790"
+            column="26"/>
     </issue>
 
     <issue
@@ -1503,7 +1954,7 @@
         errorLine2="                 ~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_settings.xml"
-            line="646"
+            line="639"
             column="18"/>
     </issue>
 
@@ -1547,7 +1998,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="493"
+            line="487"
             column="40"/>
     </issue>
 
@@ -1558,7 +2009,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="555"
+            line="549"
             column="36"/>
     </issue>
 
@@ -1569,7 +2020,7 @@
         errorLine2="                                   ~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="556"
+            line="550"
             column="36"/>
     </issue>
 
@@ -1580,7 +2031,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="556"
+            line="550"
             column="38"/>
     </issue>
 
@@ -1591,7 +2042,7 @@
         errorLine2="                                     ~~~~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="557"
+            line="551"
             column="38"/>
     </issue>
 
@@ -1602,7 +2053,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="563"
+            line="557"
             column="35"/>
     </issue>
 
@@ -1613,7 +2064,7 @@
         errorLine2="                                  ~~~~~~~~~~">
         <location
             file="src/main/res/values-ko/strings.xml"
-            line="564"
+            line="558"
             column="35"/>
     </issue>
 
@@ -1638,7 +2089,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/api/ApiHandler.kt"
-            line="815"
+            line="808"
             column="24"/>
     </issue>
 
@@ -1649,52 +2100,8 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/api/ApiHandler.kt"
-            line="815"
+            line="808"
             column="24"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="        val url = Uri.parse(&quot;$ISSUER/oauth/authorize&quot;).buildUpon()"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/ChatGptAccount.kt"
-            line="83"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                    val query = Uri.parse(&quot;http://localhost$target&quot;)"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/ChatGptAccount.kt"
-            line="123"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/ChatGptAccount.kt"
-            line="236"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/ChatGptAccount.kt"
-            line="292"
-            column="9"/>
     </issue>
 
     <issue
@@ -1726,7 +2133,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="378"
+            line="374"
             column="17"/>
     </issue>
 
@@ -1737,7 +2144,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="1363"
+            line="1347"
             column="54"/>
     </issue>
 
@@ -1748,18 +2155,18 @@
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="1966"
+            line="1950"
             column="23"/>
     </issue>
 
     <issue
         id="UseKtx"
         message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        val raw = Bitmap.createBitmap(paddedWidth, targetHeight, Bitmap.Config.ARGB_8888)"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        val raw = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)"
+        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/service/MediaProjectionScreenshotter.kt"
-            line="375"
+            line="203"
             column="19"/>
     </issue>
 
@@ -1825,7 +2232,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="523"
+            line="472"
             column="28"/>
     </issue>
 
@@ -1836,7 +2243,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="523"
+            line="472"
             column="28"/>
     </issue>
 
@@ -1847,7 +2254,7 @@
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="534"
+            line="483"
             column="32"/>
     </issue>
 
@@ -1858,7 +2265,7 @@
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="534"
+            line="483"
             column="32"/>
     </issue>
 
@@ -1869,7 +2276,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="548"
+            line="497"
             column="78"/>
     </issue>
 
@@ -1880,7 +2287,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="557"
+            line="506"
             column="78"/>
     </issue>
 
@@ -1891,52 +2298,8 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="989"
+            line="925"
             column="54"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `Canvas.withTranslation` instead?"
-        errorLine1="            canvas.save()"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveOverlay.kt"
-            line="282"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(&quot;effort&quot;, value).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveState.kt"
-            line="57"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(&quot;speak_replies&quot;, value).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveState.kt"
-            line="65"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `SharedPreferences.edit` instead?"
-        errorLine1="        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(&quot;keep_listening&quot;, value).apply()"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/mobilerun/portal/skydive/SkydiveState.kt"
-            line="73"
-            column="9"/>
     </issue>
 
     <issue
@@ -2122,7 +2485,7 @@
         errorLine2="                     ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="290"
+            line="282"
             column="22"/>
     </issue>
 
@@ -2133,7 +2496,7 @@
         errorLine2="                                 ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="615"
+            line="607"
             column="34"/>
     </issue>
 
@@ -2144,7 +2507,7 @@
         errorLine2="                                 ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="814"
+            line="806"
             column="34"/>
     </issue>
 
@@ -2155,7 +2518,7 @@
         errorLine2="                                 ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="918"
+            line="910"
             column="34"/>
     </issue>
 
@@ -2166,7 +2529,7 @@
         errorLine2="                             ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1393"
+            line="1378"
             column="30"/>
     </issue>
 
@@ -2177,7 +2540,7 @@
         errorLine2="                             ~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1572"
+            line="1557"
             column="30"/>
     </issue>
 
@@ -2276,7 +2639,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2277"
+            line="2261"
             column="50"/>
     </issue>
 
@@ -2287,7 +2650,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2277"
+            line="2261"
             column="51"/>
     </issue>
 
@@ -2298,7 +2661,7 @@
         errorLine2="                                                                       ~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/MainActivity.kt"
-            line="2277"
+            line="2261"
             column="72"/>
     </issue>
 
@@ -2309,7 +2672,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="13"/>
     </issue>
 
@@ -2320,7 +2683,7 @@
         errorLine2="            ^">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="13"/>
     </issue>
 
@@ -2331,7 +2694,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="14"/>
     </issue>
 
@@ -2342,7 +2705,7 @@
         errorLine2="                                        ~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="41"/>
     </issue>
 
@@ -2353,7 +2716,7 @@
         errorLine2="                                                         ~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="58"/>
     </issue>
 
@@ -2364,7 +2727,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="75"/>
     </issue>
 
@@ -2375,7 +2738,7 @@
         errorLine2="                                                                                                 ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1345"
+            line="1255"
             column="98"/>
     </issue>
 
@@ -2386,7 +2749,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1346"
+            line="1256"
             column="17"/>
     </issue>
 
@@ -2397,7 +2760,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/mobilerun/portal/ui/settings/SettingsActivity.kt"
-            line="1346"
+            line="1256"
             column="18"/>
     </issue>
 
@@ -2408,7 +2771,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="303"
+            line="295"
             column="25"/>
     </issue>
 
@@ -2419,7 +2782,7 @@
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1504"
+            line="1489"
             column="41"/>
     </issue>
 
@@ -2441,7 +2804,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1628"
+            line="1613"
             column="37"/>
     </issue>
 
@@ -2452,7 +2815,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1638"
+            line="1623"
             column="37"/>
     </issue>
 
@@ -2463,7 +2826,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1648"
+            line="1633"
             column="37"/>
     </issue>
 
@@ -2474,7 +2837,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1658"
+            line="1643"
             column="37"/>
     </issue>
 
@@ -2485,7 +2848,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1668"
+            line="1653"
             column="37"/>
     </issue>
 
@@ -2496,7 +2859,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1678"
+            line="1663"
             column="37"/>
     </issue>
 
@@ -2507,7 +2870,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1688"
+            line="1673"
             column="37"/>
     </issue>
 
@@ -2518,7 +2881,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1709"
+            line="1694"
             column="37"/>
     </issue>
 
@@ -2529,7 +2892,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1719"
+            line="1704"
             column="37"/>
     </issue>
 
@@ -2540,7 +2903,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1729"
+            line="1714"
             column="37"/>
     </issue>
 
@@ -2551,7 +2914,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/layout/activity_main.xml"
-            line="1739"
+            line="1724"
             column="37"/>
     </issue>
 

@@ -56,13 +56,6 @@ class ActionDispatcher(
         }
     }
 
-    private fun streamingAllowed(origin: Origin): Boolean =
-        LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(
-            localOnly = BuildConfig.LOCAL_ONLY,
-            isLocalWebSocket = origin == Origin.WEBSOCKET_LOCAL,
-            isReverseWebSocket = origin == Origin.WEBSOCKET_REVERSE,
-        )
-
     /**
      * Dispatch a command based on the action name and parameters.
      *
@@ -249,12 +242,7 @@ class ActionDispatcher(
             }
 
             "location/get" -> {
-                if (!LocalOnlyCapabilityPolicy.allowsWebSocketStreaming(
-                        localOnly = BuildConfig.LOCAL_ONLY,
-                        isLocalWebSocket = origin == Origin.WEBSOCKET_LOCAL,
-                        isReverseWebSocket = origin == Origin.WEBSOCKET_REVERSE,
-                    )
-                ) {
+                if (origin == Origin.HTTP) {
                     ApiResponse.Error("location/get requires an authorized WebSocket connection")
                 } else {
                     apiHandler.getLocation()
@@ -476,117 +464,6 @@ class ActionDispatcher(
                     ApiResponse.Error("Local USB builds can install APKs only from loopback URLs")
                 } else {
                     apiHandler.installFromUrls(urls, hideOverlay)
-                }
-            }
-
-            // Streaming Commands (websocket required)
-            "stream/start" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("Streaming commands require an authorized WebSocket connection")
-                } else {
-                    apiHandler.startStream(params)
-                }
-            }
-
-            "stream/stop" -> {
-                if (origin == Origin.HTTP) {
-                    ApiResponse.Error("Streaming commands require WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    apiHandler.stopStream(
-                        sessionId = sessionId,
-                        graceful = origin == Origin.WEBSOCKET_REVERSE,
-                    )
-                }
-            }
-
-            "webrtc/answer" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sdp = params.getString("sdp")
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    apiHandler.handleWebRtcAnswer(sdp, sessionId)
-                }
-            }
-
-            "webrtc/offer" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrEmpty()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    val sdp = params.getString("sdp")
-                    apiHandler.handleWebRtcOffer(sdp, sessionId)
-                }
-            }
-
-            "webrtc/ice" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    val candidateSdp = params.getString("candidate")
-                    val sdpMid = params.optString("sdpMid")
-                    val sdpMLineIndex = params.optInt("sdpMLineIndex")
-                    apiHandler.handleWebRtcIce(candidateSdp, sdpMid, sdpMLineIndex, sessionId)
-                }
-            }
-
-            "webrtc/rtcConfiguration" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else if (BuildConfig.LOCAL_ONLY && !LocalOnlyCapabilityPolicy.rtcConfigurationIsLocal(params)) {
-                    ApiResponse.Error("Local USB WebRTC does not allow external ICE servers")
-                } else {
-                    apiHandler.handleWebRtcRtcConfiguration(params)
-                }
-            }
-
-            "webrtc/requestFrame" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    apiHandler.handleWebRtcRequestFrame(sessionId)
-                }
-            }
-
-            "webrtc/keepAlive" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    apiHandler.handleWebRtcKeepAlive(sessionId)
-                }
-            }
-
-            "webrtc/connect" -> {
-                if (!streamingAllowed(origin)) {
-                    ApiResponse.Error("WebRTC signaling requires an authorized WebSocket connection")
-                } else {
-                    val sessionId = params.optString("sessionId")
-                    if (sessionId.isNullOrBlank()) {
-                        return ApiResponse.Error("Missing required param: 'sessionId'")
-                    }
-                    apiHandler.connectWebRtc(params)
                 }
             }
 

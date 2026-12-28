@@ -13,50 +13,6 @@ class WebSocketDispatchPolicyTest {
     }
 
     @Test
-    fun bucketForNormalizedMethod_routesOrderedStreamAndWebRtcMethodsToSignalingExecutor() {
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("stream/start"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("stream/stop"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/connect"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/rtcConfiguration"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/offer"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/answer"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.SIGNALING,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/ice"),
-        )
-    }
-
-    @Test
-    fun bucketForNormalizedMethod_routesLivenessMethodsToLightweightExecutor() {
-        assertEquals(
-            WebSocketDispatchBucket.LIGHTWEIGHT,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/requestFrame"),
-        )
-        assertEquals(
-            WebSocketDispatchBucket.LIGHTWEIGHT,
-            WebSocketDispatchPolicy.bucketForNormalizedMethod("webrtc/keepAlive"),
-        )
-    }
-
-    @Test
     fun bucketForNormalizedMethod_keepsHeavyCommandsOnCommandExecutor() {
         assertEquals(
             WebSocketDispatchBucket.COMMAND,
@@ -104,20 +60,6 @@ class WebSocketDispatchPolicyTest {
             WebSocketDispatchPolicy.bucketForNormalizedMethod("location/get"),
         )
         assertEquals(true, WebSocketDispatchPolicy.requiresOriginSocket(WebSocketDispatchBucket.LOCATION))
-    }
-
-    @Test
-    fun shouldTraceExecutionTiming_marksStateAndWebRtcSetupMethods() {
-        assertEquals(true, WebSocketDispatchPolicy.shouldTraceExecutionTiming("state"))
-        assertEquals(true, WebSocketDispatchPolicy.shouldTraceExecutionTiming("packages"))
-        assertEquals(true, WebSocketDispatchPolicy.shouldTraceExecutionTiming("screenshot"))
-        assertEquals(
-            true,
-            WebSocketDispatchPolicy.shouldTraceExecutionTiming("webrtc/rtcConfiguration"),
-        )
-        assertEquals(true, WebSocketDispatchPolicy.shouldTraceExecutionTiming("webrtc/requestFrame"))
-        assertEquals(false, WebSocketDispatchPolicy.shouldTraceExecutionTiming("task/start"))
-        assertEquals(false, WebSocketDispatchPolicy.shouldTraceExecutionTiming("webrtc/offer"))
     }
 
     @Test

@@ -5,16 +5,6 @@
     <application>
         <service android:name=".service.ReverseConnectionService" tools:node="remove" />
 
-        <service
-            android:name=".skydive.SkydiveService"
-            tools:ignore="NewApi"
-            tools:node="remove" />
-        <service android:name=".skydive.SkydiveTile" tools:node="remove" />
-        <activity android:name=".skydive.SkydiveStartActivity" tools:node="remove" />
-        <activity-alias android:name=".skydive.SkydiveAssist" tools:node="remove" />
-        <activity android:name=".skydive.SkydiveSayActivity" tools:node="remove" />
-        <activity android:name=".skydive.SkydiveReturnActivity" tools:node="remove" />
-
         <receiver android:name=".update.UpdateInstallReceiver" tools:node="remove" />
         <receiver android:name=".update.UpdateRelaunchReceiver" tools:node="remove" />
         <receiver android:name=".service.ReverseConnectionRestartReceiver" tools:node="remove" />

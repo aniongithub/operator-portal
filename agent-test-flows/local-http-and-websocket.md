@@ -13,7 +13,7 @@ Use this runbook to verify local portal transports.
 
 ## Streaming Note
 
-For OSS, local `stream/start` is expected to be rejected if the current app requires reverse WebSocket for streaming. Record the response and test actual streaming through the reverse connection.
+Streaming is intentionally absent. Verify `stream/*` and `webrtc/*` return unknown-method errors.
 
 ## Evidence To Collect
 
