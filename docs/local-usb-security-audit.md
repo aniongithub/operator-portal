@@ -86,3 +86,11 @@ Real hardware remains required for USB authorization behavior, OEM background/ba
 The product minimum is Android 11 / API 30. No MediaProjection classes, services, permissions, cached grants, virtual displays, ImageReaders, WebRTC, audio capture, or continuous media transport remain in the APK.
 
 The static gate runs `scripts/audit_api30_floor.py`, and GitHub Actions runs headless conformance on both API 30 and API 34.
+
+## CI trust boundary
+
+Untrusted pull requests never execute automatically. Maintainers manually dispatch PR validation only after review; the workflow checks the actor's write-level permission, resolves the PR through GitHub metadata, and checks out the exact immutable head SHA with credentials disabled. PR and emulator validation receive no secrets.
+
+Release is manual and requires an existing tag plus its exact commit SHA. Signing and deployment secrets are scoped only to the `release` job, which uses the protected `release` environment. Workflows cannot approve pull requests, actions are commit-pinned, and CODEOWNERS covers workflows plus signing/release configuration. `scripts/audit_actions_policy.py` enforces these invariants.
+
+GitHub administrators must separately protect `main`, require CODEOWNER review, restrict tag creation, configure required reviewers and protected tags on the `release` environment, keep the default workflow token read-only, disable Actions PR approval, and restrict allowed actions. These server-side controls cannot be created by repository files alone.

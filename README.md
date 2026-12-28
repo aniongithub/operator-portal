@@ -159,6 +159,30 @@ Release evidence should retain:
 - Merged manifest and permission/component audit.
 - Headless conformance logs and screenshots.
 
+## GitHub Actions trust policy
+
+Opening or updating a pull request does not execute repository code. The repository has no `pull_request` or `pull_request_target` workflow trigger, and comment/review automation with repository secrets is disabled.
+
+Trusted branch pushes run ordinary build and emulator validation without secrets. To test an external pull request after reviewing it:
+
+1. A maintainer with write, maintain, or admin permission opens **Actions**.
+2. Run **Trusted PR Test Build** or **Headless Android Conformance** with the reviewed PR number.
+3. The workflow verifies the triggering actor's repository permission using GitHub metadata only.
+4. It resolves the pull request's exact 40-character head SHA and source repository, then checks out that immutable SHA with persisted credentials disabled.
+5. Test jobs receive no repository or environment secrets. Evidence artifacts expire after 14 days.
+
+Release signing is a separate manual **Trusted Build and Release** dispatch. The maintainer supplies an existing `v*` tag and its exact commit SHA. The workflow verifies that the tag resolves to that SHA before entering the protected `release` environment. Signing and R2 credentials are exposed only inside that environment-gated release job.
+
+All external actions are pinned to immutable commit SHAs. `scripts/audit_actions_policy.py` rejects automatic PR triggers, `pull_request_target`, mutable action tags, broad write permissions, secrets outside protected release, unsafe checkout refs, and missing CODEOWNERS coverage.
+
+Repository administrators must also configure GitHub settings that cannot be expressed in workflow YAML:
+
+- Protect `main`; require pull requests, required reviews, and CODEOWNER review for security-sensitive paths.
+- Restrict who can push to `main` and create release tags.
+- Create the `release` environment, add required reviewers, prevent self-review, and restrict deployment to protected release tags.
+- Keep the default `GITHUB_TOKEN` read-only and disallow Actions from creating or approving pull requests.
+- Allow only selected actions; the workflows in this repository reference commit-pinned actions.
+
 ## Security model and residual risks
 
 Physical USB authorization, Android's package sandbox, the generated local token, and loopback-only sockets form the primary control boundary. The build minimizes Portal-owned outbound behavior, but Android and retained local capabilities remain powerful.
