@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/package_uid.sh"
+
 package=com.mobilerun.portal
 accessibility_component="${package}/.service.MobilerunAccessibilityService"
 artifacts="${PORTAL_EMULATOR_ARTIFACTS:-build/headless-emulator}"
@@ -44,6 +46,7 @@ adb shell am instrument -w \
   "${package}.test/androidx.test.runner.AndroidJUnitRunner" \
   | tee "${artifacts}/instrumentation.txt"
 grep -q '^OK (' "${artifacts}/instrumentation.txt"
+./scripts/run_provider_security_probe.sh
 
 adb shell settings delete secure enabled_accessibility_services || true
 adb shell settings put secure accessibility_enabled 0 || true
@@ -201,15 +204,7 @@ until curl -fsS -H "Authorization: Bearer ${token_after_upgrade}" \
   sleep 1
 done
 
-uid="$(
-  adb shell dumpsys package "${package}" |
-    sed -n \
-      -e 's/^[[:space:]]*userId=\([0-9][0-9]*\).*/\1/p' \
-      -e 's/^[[:space:]]*appId=\([0-9][0-9]*\).*/\1/p' |
-    head -n1 |
-    tr -d '\r'
-)"
-test -n "${uid}"
+uid="$(package_uid "${package}")"
 adb shell 'cat /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6' \
   >"${artifacts}/network-sockets.txt"
 python3 - "${artifacts}/network-sockets.txt" "${uid}" <<'PY'

@@ -1,6 +1,8 @@
 name: Trusted PR Test Build
 
 on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -13,50 +15,89 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: trusted-pr-${{ inputs.pr_number }}
+  group: trusted-pr-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: true
 
 jobs:
-  authorize:
+  resolve:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      trusted: ${{ steps.resolve.outputs.trusted }}
       repository: ${{ steps.resolve.outputs.repository }}
       sha: ${{ steps.resolve.outputs.sha }}
     steps:
-      - name: Authorize maintainer and resolve immutable PR head
+      - name: Resolve trusted immutable PR head
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_OWNER: ${{ github.event.pull_request.user.login }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
-          permission="$(gh api "repos/${REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission)"
-          case "${permission}" in
-            admin|maintain|write) ;;
-            *) echo "Actor lacks write permission" >&2; exit 1 ;;
-          esac
-
-          pr="$(gh api "repos/${REPOSITORY}/pulls/${PR_NUMBER}")"
-          head_repo="$(jq -r '.head.repo.full_name' <<<"${pr}")"
-          head_sha="$(jq -r '.head.sha' <<<"${pr}")"
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            if [[ "${HEAD_OWNER}" != "${REPOSITORY_OWNER}" || "${HEAD_REPOSITORY}" != "${REPOSITORY}" ]]; then
+              echo "trusted=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+            head_repo="${HEAD_REPOSITORY}"
+            head_sha="${HEAD_SHA}"
+          else
+            permission="$(gh api "repos/${REPOSITORY}/collaborators/${ACTOR}/permission" --jq .permission)"
+            case "${permission}" in
+              admin|maintain|write) ;;
+              *) echo "Actor lacks write permission" >&2; exit 1 ;;
+            esac
+            pr="$(gh api "repos/${REPOSITORY}/pulls/${PR_NUMBER}")"
+            head_repo="$(jq -r '.head.repo.full_name' <<<"${pr}")"
+            head_sha="$(jq -r '.head.sha' <<<"${pr}")"
+          fi
           [[ "${head_repo}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           [[ "${head_sha}" =~ ^[0-9a-f]{40}$ ]]
+          echo "trusted=true" >> "${GITHUB_OUTPUT}"
           echo "repository=${head_repo}" >> "${GITHUB_OUTPUT}"
           echo "sha=${head_sha}" >> "${GITHUB_OUTPUT}"
 
+  pending:
+    needs: resolve
+    if: needs.resolve.outputs.trusted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Publish pending build status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          gh api --method POST "repos/${REPOSITORY}/statuses/${SHA}" \
+            -f state=pending \
+            -f context=portal/build \
+            -f description='Hardened APK build is running' \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
   build:
-    needs: authorize
+    needs: [resolve, pending]
+    if: needs.resolve.outputs.trusted == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout reviewed immutable head
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          repository: ${{ needs.authorize.outputs.repository }}
-          ref: ${{ needs.authorize.outputs.sha }}
+          repository: ${{ needs.resolve.outputs.repository }}
+          ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
 
       - name: Set up JDK
@@ -72,9 +113,37 @@ jobs:
       - name: Upload reviewed APK and evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: trusted-pr-${{ inputs.pr_number }}-${{ needs.authorize.outputs.sha }}
+          name: trusted-pr-${{ github.event.pull_request.number || inputs.pr_number }}-${{ needs.resolve.outputs.sha }}
           path: |
             app/build/outputs/apk/localUsb/debug/*.apk
             app/build/reports/lint-results-localUsbDebug.html
           if-no-files-found: error
           retention-days: 14
+
+  report:
+    needs: [resolve, pending, build]
+    if: always() && needs.resolve.outputs.trusted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Publish final build status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RESULT: ${{ needs.build.result }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          state=failure
+          description='Hardened APK build failed'
+          if [[ "${RESULT}" == "success" ]]; then
+            state=success
+            description='Hardened APK build passed'
+          fi
+          gh api --method POST "repos/${REPOSITORY}/statuses/${SHA}" \
+            -f state="${state}" \
+            -f context=portal/build \
+            -f description="${description}" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"

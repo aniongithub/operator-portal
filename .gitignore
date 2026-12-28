@@ -20,3 +20,6 @@ makeportal
 
 # Local release signing material. Never commit or upload these files.
 /.secrets/operator-portal-signing/
+
+# Nested Gradle module outputs
+**/build/

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+./scripts/test_package_uid.sh
+
 ./gradlew testLocalUsbDebugUnitTest lintLocalUsbDebug assembleLocalUsbDebug --no-daemon
+./gradlew :provider-probe:assembleDebug :provider-probe:assembleDebugAndroidTest --no-daemon
 
 manifest="$(find app/build/intermediates/merged_manifest/localUsbDebug -name AndroidManifest.xml | head -n1)"
 apk="$(find app/build/outputs/apk/localUsb/debug -maxdepth 1 -name '*.apk' | head -n1)"

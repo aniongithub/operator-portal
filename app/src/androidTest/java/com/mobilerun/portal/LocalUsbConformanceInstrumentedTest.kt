@@ -1,5 +1,6 @@
 package com.mobilerun.portal
 
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -19,6 +20,7 @@ class LocalUsbConformanceInstrumentedTest {
     @Test
     fun runtimeMeetsAndroid11ProductFloor() {
         assertTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+        assertEquals(context.packageName, packageInfo(0).packageName)
     }
 
     @Test
@@ -30,11 +32,8 @@ class LocalUsbConformanceInstrumentedTest {
             "com.mobilerun.portal.skydive.SkydiveService",
             "com.mobilerun.portal.update.UpdateInstallReceiver",
         )
-        val packageInfo = packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(
-                (PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS).toLong(),
-            ),
+        val packageInfo = packageInfo(
+            PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS,
         )
         val packagedComponents = buildSet {
             packageInfo.services.orEmpty().mapTo(this) { it.name }
@@ -44,10 +43,8 @@ class LocalUsbConformanceInstrumentedTest {
             assertFalse("$className must not be packaged", className in packagedComponents)
         }
 
-        val requestedPermissions = packageManager.getPackageInfo(
-            context.packageName,
-            PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
-        ).requestedPermissions.orEmpty().toSet()
+        val requestedPermissions =
+            packageInfo(PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toSet()
         assertFalse(
             android.Manifest.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION in requestedPermissions,
         )
@@ -73,4 +70,15 @@ class LocalUsbConformanceInstrumentedTest {
             return JSONObject(cursor.getString(cursor.getColumnIndexOrThrow("result")))
         }
     }
+
+    private fun packageInfo(flags: Int): PackageInfo =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(flags.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, flags)
+        }
 }
