@@ -17,3 +17,6 @@ output
 .idea
 /test/
 makeportal
+
+# Local release signing material. Never commit or upload these files.
+/.secrets/operator-portal-signing/
