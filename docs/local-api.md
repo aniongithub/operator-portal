@@ -6,6 +6,8 @@ Mobilerun Portal exposes local control over HTTP, WebSocket, and ContentProvider
 
 Local HTTP and WebSocket access require a token for every request and handshake, including `GET /ping`. You can copy it from the main screen or query it via ADB:
 
+This is a generated device-local Portal bearer token, not a Mobilerun Cloud, model-provider, Android account, or remote-service credential. Android's normal device/app accounts are unaffected. ADB authorization plus physical USB possession is the host trust boundary; ContentProvider calls are separately restricted to app, shell, and root UIDs.
+
 ```bash
 adb shell content query --uri content://com.mobilerun.portal/auth_token
 ```

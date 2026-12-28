@@ -7,6 +7,9 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 - HTTP and WebSocket listen only on `127.0.0.1` and require the generated local bearer token for every request or handshake, including health checks.
 - Host access is through `adb forward`; the APK does not expose a Wi-Fi listener.
 - The exported ContentProvider accepts only the app UID, Android shell UID, or root UID.
+- Android's ADB authorization and physical USB possession are the host trust boundary.
+- Android device/app accounts are unaffected; the removed identity surface is limited to Mobilerun Cloud and other external provider/remote-service credentials.
+- Model-provider credentials live only in the host-side operator/model runtime and never in this APK.
 - Cloud authentication, cloud tasks, reverse WebSocket, ChatGPT/Skydive network signaling, self-update, and model/APK downloads are unavailable in `localUsb`.
 - Explicitly enabled local services, local configuration, local token, keyboard, triggers, and keep-awake state survive reboot or package replacement. Boot never starts a cloud connection or arbitrary task.
 - AccessibilityService screenshots, SMS, contacts, phone, location, storage, APK installation, accessibility, keyboard, overlay, notifications, and local triggers remain available. Android runtime permissions remain user-controlled.
@@ -25,7 +28,7 @@ This document is the removal and hardening ledger for the `localUsb` build. The 
 | SMS, contacts, phone, location and storage | local-optional | Preserve | Dangerous permissions remain ungranted until Android/user approval. SMS cloud relay is disabled separately. |
 | APK installation | local-optional | Preserve | Local operator capability. Portal self-update/download is a distinct external path and is disabled. |
 | Keep-awake and boot/package-replacement restoration | local-required | Preserve | Restoration is limited to previously enabled local services and local scheduling. |
-| Mobilerun device-code/API-key authentication | external/cloud | Disable | `DeviceCodeAuthClient`, session checking and sign-in UI contact external hosts. |
+| Mobilerun Cloud device-code sign-in, provider OAuth and cloud API keys | external/cloud | Disable | No external provider OAuth, cloud API-key configuration, saved remote-service credentials, arbitrary remote-host credential UI, or external account/balance client belongs in the APK. |
 | Reverse WebSocket and SMS cloud relay | external/cloud | Disable | `ReverseConnectionService`, restart receiver and reporter connect or publish externally. |
 | Cloud task launch, model list, polling and cancellation | external/cloud | Disable | `PortalCloudClient` and task-prompt UI target `cloud.mobilerun.ai`. Local history storage may remain. |
 | WebRTC, stream sessions, device audio and Skydive/ChatGPT | external/media | Remove | Dependency, signaling/RPC, managers, UI, permissions and tests are removed entirely. |

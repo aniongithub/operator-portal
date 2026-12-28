@@ -1,6 +1,6 @@
 # Operator Portal
 
-Operator Portal is a hardened Android control portal for dedicated, locally operated devices. The production artifact is the `localUsb` build flavor: it removes account, cloud, assistant, update, and external download behavior while preserving the Android capabilities needed by a host-side operator.
+Operator Portal is a hardened Android control portal for dedicated, locally operated devices. The production artifact is the `localUsb` build flavor: it removes Mobilerun Cloud identity, remote-service credentials, cloud execution, assistant, update, and external download behavior while preserving the Android capabilities needed by a host-side operator.
 
 The device exposes control only on loopback. A trusted host reaches it over physical USB with `adb forward`; Portal does not listen on the phone's Wi-Fi interfaces.
 
@@ -12,7 +12,7 @@ The `localUsb` flavor enforces these boundaries:
 - Every HTTP request, including `/ping`, and every WebSocket handshake requires the generated local bearer token.
 - Host access uses `adb forward`; no wireless-debugging or direct-LAN listener is required.
 - The exported ContentProvider accepts only Portal's app UID, Android shell, or root.
-- Cloud authentication, cloud tasks, reverse WebSocket, account/credit UI, assistant/ChatGPT signaling, self-update, release-feed checks, and non-loopback downloads are disabled.
+- Mobilerun Cloud authentication, external provider OAuth, cloud tasks, reverse WebSocket, remote account/balance clients, self-update, release-feed checks, and non-loopback downloads are disabled.
 - Previously enabled local services may restore after package replacement and boot. Restoration does not contact external services or launch tasks.
 - Optional Android permissions remain controlled by Android and the device owner; Portal does not grant itself permissions.
 
@@ -41,7 +41,9 @@ Video and audio transport are intentionally outside this APK. A future host-side
 
 The hardened product does not expose:
 
-- Device sign-in, API-key/account connection, cloud credits, or cloud task execution.
+- Mobilerun Cloud device sign-in or external provider OAuth.
+- Cloud API-key configuration, saved remote-service credentials, arbitrary remote-host credential UI, or external account/balance clients.
+- Cloud task execution.
 - Reverse/cloud WebSocket connection or cloud SMS relay.
 - Skydive/ChatGPT assistant entry points or external OpenAI signaling.
 - Portal self-update, release-feed polling, or Portal-initiated external APK/model downloads.
@@ -160,6 +162,10 @@ Release evidence should retain:
 ## Security model and residual risks
 
 Physical USB authorization, Android's package sandbox, the generated local token, and loopback-only sockets form the primary control boundary. The build minimizes Portal-owned outbound behavior, but Android and retained local capabilities remain powerful.
+
+These removals do **not** alter Android's normal device accounts, app accounts, account manager, or credentials belonging to other installed apps. Portal's local HTTP and WebSocket servers use only a generated device-local bearer token. ContentProvider calls remain restricted to Portal's app UID, Android shell, and root. Android's ADB authorization prompt and physical USB possession are the host trust boundary.
+
+Model-provider credentials belong only in the separate host-side operator/model runtime. They must never be configured, stored, displayed, or transmitted by this APK.
 
 Real hardware is still required to validate:
 
