@@ -1,3 +1,0 @@
-com.mobilerun.portal.providerprobe.test
-style WhiteBackgroundDialogTheme
-style WhiteBackgroundTheme

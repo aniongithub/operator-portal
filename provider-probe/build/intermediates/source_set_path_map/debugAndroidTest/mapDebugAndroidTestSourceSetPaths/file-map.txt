@@ -1,6 +1,0 @@
-com.mobilerun.portal.providerprobe.test.provider-probe-annotation-experimental-1.3.0-0 /home/vscode/.gradle-cache/caches/8.13/transforms/38dd31cd0a237bf8c0dab3bf90129754/transformed/annotation-experimental-1.3.0/res
-com.mobilerun.portal.providerprobe.test.provider-probe-core-1.5.0-1 /home/vscode/.gradle-cache/caches/8.13/transforms/3e45cc9c926ce2e3d8c49b8e108afa76/transformed/core-1.5.0/res
-com.mobilerun.portal.providerprobe.test.provider-probe-androidTest-2 /workspaces/operator-portal/provider-probe/build/generated/res/resValues/androidTest/debug
-com.mobilerun.portal.providerprobe.test.provider-probe-mergeDebugAndroidTestResources-3 /workspaces/operator-portal/provider-probe/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/merged.dir
-com.mobilerun.portal.providerprobe.test.provider-probe-mergeDebugAndroidTestResources-4 /workspaces/operator-portal/provider-probe/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/stripped.dir
-com.mobilerun.portal.providerprobe.test.provider-probe-debugAndroidTest-5 /workspaces/operator-portal/provider-probe/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources
