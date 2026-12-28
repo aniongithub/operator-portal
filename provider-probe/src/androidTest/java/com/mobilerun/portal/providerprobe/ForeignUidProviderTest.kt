@@ -2,6 +2,7 @@ package com.mobilerun.portal.providerprobe
 
 import android.content.ContentValues
 import android.net.Uri
+import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertNotEquals
@@ -30,6 +31,26 @@ class ForeignUidProviderTest {
                 socketUri,
                 ContentValues().apply { put("enabled", true) },
             )
+        }
+        assertThrows(SecurityException::class.java) {
+            context.contentResolver.bulkInsert(socketUri, arrayOf(ContentValues()))
+        }
+        assertThrows(SecurityException::class.java) {
+            context.contentResolver.update(socketUri, ContentValues(), null, null)
+        }
+        assertThrows(SecurityException::class.java) {
+            context.contentResolver.delete(socketUri, null, null)
+        }
+        assertThrows(SecurityException::class.java) {
+            context.contentResolver.call(
+                "com.mobilerun.portal",
+                "probe",
+                null,
+                Bundle.EMPTY,
+            )
+        }
+        assertThrows(SecurityException::class.java) {
+            context.contentResolver.openFileDescriptor(versionUri, "r")?.close()
         }
     }
 }

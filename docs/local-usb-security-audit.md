@@ -81,7 +81,7 @@ Every coherent hardening commit must pass its focused JVM tests. The final stati
 
 The suite covers install, instrumentation accessibility behavior, shell ContentProvider access, mandatory HTTP/WebSocket auth, `adb forward`, state, screenshot and semantic action calls, loopback-only listeners, package-replacement restoration, boot restoration, absence of non-loopback Portal sockets at rest, manifest policy, APK hash, signature, and source revision. Evidence and logs are retained under `build/headless-emulator` and uploaded by Actions.
 
-ContentProvider rejection is verified by `provider-probe`, a separately signed APK with a distinct application UID. Its instrumentation test must receive `SecurityException` from query and mutation; the same run separately proves ADB shell access still succeeds. A physical-device result produced only with `adb shell content` is not a foreign-UID test.
+ContentProvider rejection is verified by `provider-probe`, a separately signed APK with a distinct application UID. Its instrumentation test must receive `SecurityException` from query, insert, bulk insert, update, delete, call, and file-open entry points; the same run separately proves ADB shell access still succeeds. A physical-device result produced only with `adb shell content` is not a foreign-UID test.
 
 Real hardware remains required for USB authorization behavior, OEM background/battery policies, physical Wi-Fi interface reachability, telephony/SMS, real microphone/playback capture, Accessibility screenshot behavior, and Pixel reboot/upgrade conformance. The headless suite does not claim those checks.
 
