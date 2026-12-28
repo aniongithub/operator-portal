@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).with_name("audit_actions_policy.py")
-PIN = "a" * 40
+CHECKOUT_PIN = "11d5960a326750d5838078e36cf38b85af677262"
 
 
 class ActionsPolicyAuditTest(unittest.TestCase):
@@ -49,7 +49,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@{PIN}
+      - uses: actions/checkout@{CHECKOUT_PIN}
         with:
           ref: ${{{{ github.sha }}}}
           persist-credentials: false
@@ -101,10 +101,27 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@{PIN}
+      - uses: actions/checkout@{CHECKOUT_PIN}
         with:
           ref: ${{{{ github.sha }}}}
           persist-credentials: false
+""",
+            expect_success=False,
+        )
+
+    def test_rejects_well_formed_but_unverified_action_pin(self) -> None:
+        self.run_audit(
+            """
+name: Typo pin
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@0057852bfaa89a56745bca8c7296529d2fc39830
 """,
             expect_success=False,
         )

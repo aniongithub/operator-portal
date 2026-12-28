@@ -14,6 +14,23 @@ automatic_pr_workflows = {
     "headless-emulator.yml",
     "pr-test-build.yml",
 }
+APPROVED_ACTION_PINS = {
+    "actions/cache": {
+        "0057852bfaa89a56745cba8c7296529d2fc39830",
+    },
+    "actions/checkout": {
+        "11d5960a326750d5838078e36cf38b85af677262",
+    },
+    "actions/setup-java": {
+        "cf277c60eb25467037889841efdb72551f06f6c3",
+    },
+    "actions/upload-artifact": {
+        "ea165f8d65b6e75b540449e92b4886f43607fa02",
+    },
+    "reactivecircus/android-emulator-runner": {
+        "4c44018e59b437e86cdfc41da381398f93ed8808",
+    },
+}
 
 for path in sorted(WORKFLOWS.glob("*.y*ml")):
     text = path.read_text()
@@ -62,8 +79,15 @@ for path in sorted(WORKFLOWS.glob("*.y*ml")):
         action = match.group(1)
         if action.startswith("./"):
             continue
-        if not re.fullmatch(r"[^@]+@[0-9a-f]{40}", action):
+        pinned = re.fullmatch(r"([^@]+)@([0-9a-f]{40})", action)
+        if not pinned:
             errors.append(f"{relative}:{line_number}: action is not pinned to a commit: {action}")
+            continue
+        repository, sha = pinned.groups()
+        if sha not in APPROVED_ACTION_PINS.get(repository, set()):
+            errors.append(
+                f"{relative}:{line_number}: action pin is not in the verified allowlist: {action}"
+            )
 
     if "actions/checkout@" in text:
         blocks = text.split("uses: actions/checkout@")[1:]
