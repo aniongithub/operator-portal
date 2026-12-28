@@ -22,6 +22,8 @@ class ActionsPolicyAuditTest(unittest.TestCase):
                         "/app/build.gradle.kts @aniongithub",
                         "/scripts/audit_actions_policy.py @aniongithub",
                         "/scripts/verify_local_usb.sh @aniongithub",
+                        "/provider-probe/ @aniongithub",
+                        "/scripts/run_provider_security_probe.sh @aniongithub",
                         "/.gitignore @aniongithub",
                     )
                 )

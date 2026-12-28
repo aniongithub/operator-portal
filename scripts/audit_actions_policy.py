@@ -74,6 +74,8 @@ for protected in (
     "/app/build.gradle.kts",
     "/scripts/audit_actions_policy.py",
     "/scripts/verify_local_usb.sh",
+    "/provider-probe/",
+    "/scripts/run_provider_security_probe.sh",
     "/.gitignore",
 ):
     if protected not in codeowners:

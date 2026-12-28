@@ -191,6 +191,12 @@ These removals do **not** alter Android's normal device accounts, app accounts, 
 
 Model-provider credentials belong only in the separate host-side operator/model runtime. They must never be configured, stored, displayed, or transmitted by this APK.
 
+ContentProvider authorization is tested with a separately signed probe APK running under a distinct Android application UID. The probe must receive `SecurityException` for query and mutation calls, while `adb shell content ...` remains intentionally supported. Run the focused device check with:
+
+```bash
+./scripts/run_provider_security_probe.sh
+```
+
 Real hardware is still required to validate:
 
 - USB authorization and host/device reconnect behavior.
