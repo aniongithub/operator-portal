@@ -1,317 +1,187 @@
-<p align="center">
-  <br><br><br>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./static/mobilerun-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="./static/mobilerun.png">
-    <img src="./static/mobilerun.png" width="full">
-  </picture>
-  <br><br><br>
-</p>
+# Operator Portal
 
-<div align="center">
+Operator Portal is a hardened Android control portal for dedicated, locally operated devices. The production artifact is the `localUsb` build flavor: it removes account, cloud, assistant, update, and external download behavior while preserving the Android capabilities needed by a host-side operator.
 
-[![GitHub stars](https://img.shields.io/github/stars/droidrun/mobilerun-portal?style=social)](https://github.com/droidrun/mobilerun-portal/stargazers)
-[![Discord](https://img.shields.io/discord/1360219330318696488?color=7289DA&label=Discord&logo=discord&logoColor=white)](https://discord.gg/ZZbKEZZkwK)
-[![Documentation](https://img.shields.io/badge/Documentation-📕-blue)](https://docs.droidrun.ai)
-[![Twitter Follow](https://img.shields.io/twitter/follow/mobilerun_ai?style=social)](https://x.com/mobilerun_ai)
-[![Get it on GitHub](https://img.shields.io/badge/Get%20it%20on-GitHub-181717?logo=github&logoColor=white)](https://github.com/droidrun/mobilerun-portal/releases)
+The device exposes control only on loopback. A trusted host reaches it over physical USB with `adb forward`; Portal does not listen on the phone's Wi-Fi interfaces.
 
-<img src="./static/mobilerun-demo.gif" alt="Mobilerun automating a phone with natural language" width="320">
+## Security contract
 
-</div>
+The `localUsb` flavor enforces these boundaries:
 
-## 👁️ Overview
-Mobilerun Portal is an Android accessibility service that provides real-time visual feedback and data collection for UI elements on the screen. It creates an interactive overlay that highlights clickable, checkable, editable, scrollable, and focusable elements, making it an invaluable tool for UI testing, automation development, and accessibility assessment.
+- HTTP and WebSocket bind to device `127.0.0.1` only.
+- Every HTTP request, including `/ping`, and every WebSocket handshake requires the generated local bearer token.
+- Host access uses `adb forward`; no wireless-debugging or direct-LAN listener is required.
+- The exported ContentProvider accepts only Portal's app UID, Android shell, or root.
+- Cloud authentication, cloud tasks, reverse WebSocket, account/credit UI, assistant/ChatGPT signaling, self-update, release-feed checks, and non-loopback downloads are disabled.
+- Previously enabled local services may restore after package replacement and boot. Restoration does not contact external services or launch tasks.
+- Optional Android permissions remain controlled by Android and the device owner; Portal does not grant itself permissions.
 
-## ✨ Features
+See [the local USB security audit](docs/local-usb-security-audit.md) for the capability ledger, component and endpoint inventory, test evidence, and residual risks.
 
-- Interactive overlay that highlights clickable, checkable, editable, scrollable, and focusable elements
-- Local control APIs (HTTP socket server, WebSocket JSON-RPC, and ContentProvider)
-- Reverse WebSocket connection for cloud control
-- WebRTC screen streaming with auto-accept support
-- APK install from URLs (including split APKs) with optional auto-accept
-- Notification event streaming with per-event toggles
+## Preserved capabilities
 
-## Hardened local USB build
+The hardened build retains:
 
-The `localUsb` flavor is the security-hardened operator build. It preserves local accessibility, screenshots, actions, keyboard, storage, APK installation, SMS/phone/location primitives, triggers, MediaProjection, microphone, and WebRTC while disabling cloud authentication/tasks, reverse connections, Skydive/ChatGPT, self-update, and non-loopback downloads.
+- Accessibility tree, state, events, semantic element actions, gestures, screenshots, and overlay.
+- Unicode keyboard, clipboard, package/activity/device state, and deep-link inspection.
+- Authenticated local HTTP, WebSocket JSON-RPC/events, and shell ContentProvider APIs.
+- Local triggers, schedules, event history, keep-awake policy, and package-replacement/boot restoration.
+- MediaProjection, WebRTC, microphone/device-audio primitives, and configurable concurrent stream sessions.
+- Local file operations and loopback-sourced APK installation.
+- Optional SMS, contacts, phone, location, notification, storage, and install capabilities when the user grants their Android permissions.
+- Explicit no-accessibility mode for local endpoints that do not require accessibility state.
 
-HTTP and WebSocket bind to device `127.0.0.1`, require the generated token for every request, and are intended to be reached only through `adb forward`. Build and verify it inside the repository devcontainer:
+WebRTC is preserved. In `localUsb`, signaling is accepted over the authenticated local WebSocket and external ICE servers are rejected.
+
+## Removed behavior
+
+The hardened product does not expose:
+
+- Device sign-in, API-key/account connection, cloud credits, or cloud task execution.
+- Reverse/cloud WebSocket connection or cloud SMS relay.
+- Skydive/ChatGPT assistant entry points or external OpenAI signaling.
+- Portal self-update, release-feed polling, or Portal-initiated external APK/model downloads.
+- Cloud-only ContentProvider and JSON-RPC controls.
+- Wi-Fi/LAN HTTP or WebSocket listeners.
+
+The `upstream` flavor remains available for comparison and upstream integration work. It is not the hardened release artifact.
+
+## Builder devcontainer
+
+All build and verification tooling is declarative and containerized. The host needs only the repository checkout and a Docker/devcontainer runtime.
+
+Open `.devcontainer/devcontainer.json`, then run:
 
 ```bash
 ./scripts/verify_local_usb.sh
 ```
 
-The script runs the complete local USB JVM suite, lint, APK assembly, merged-manifest policy audit, SHA-256 generation, and signing-certificate verification. See [Local USB Security Audit](docs/local-usb-security-audit.md) for the capability ledger and residual emulator/device checks.
+This gate runs:
 
-Run the headless Android conformance suite locally with the optional Compose-backed devcontainer:
+- The complete `localUsb` JVM test suite.
+- Android lint against the reviewed baseline.
+- Debug APK assembly.
+- Merged-manifest component and permission policy audit.
+- APK SHA-256 generation.
+- APK signature and certificate inspection.
+
+Build tasks can also be run directly inside the builder:
 
 ```bash
-# Open .devcontainer/emulator/devcontainer.json, then run:
+./gradlew testLocalUsbDebugUnitTest lintLocalUsbDebug assembleLocalUsbDebug --no-daemon
+./gradlew testUpstreamDebugUnitTest assembleUpstreamDebug --no-daemon
+```
+
+## Headless Android conformance
+
+Open the optional `.devcontainer/emulator/devcontainer.json` environment, then run:
+
+```bash
 ./scripts/run_headless_conformance.sh
 ```
 
-On ARM64 Linux this uses a privileged ARM64 Redroid runtime because Google's Linux Android Emulator is x86-only. GitHub Actions runs the same script against a real API 34 headless Android Emulator, including an actual reboot. Both paths capture the APK, screenshots, manifests, logs, source revision, network evidence, hash, and signing certificate under `build/headless-emulator`.
+On ARM64 Linux, the local Compose environment uses a privileged ARM64 Redroid Android 14 runtime. GitHub Actions uses an API 34 AOSP ATD x86_64 Android Emulator with KVM and runs the same conformance script.
 
-## 🚀 Usage
+The suite verifies:
 
-### ⚙️ Setup
-1. Install the app on your Android device
-2. Enable the accessibility service in Android Settings → Accessibility → Mobilerun Portal
-3. Grant overlay permission when prompted
-4. (Optional) Open **Settings** in the app to enable local servers. Reverse connection exists only in the `upstream` flavor.
+- APK and instrumentation APK installation.
+- Accessibility service connection and real accessibility-tree behavior.
+- Shell ContentProvider access and cloud-control rejection.
+- HTTP and WebSocket access through `adb forward`.
+- Missing-token rejection and valid-token acceptance.
+- State retrieval, screenshot capture, and semantic/global action dispatch.
+- Loopback-only HTTP/WebSocket listeners.
+- Package upgrade and `MY_PACKAGE_REPLACED` restoration.
+- Persisted local-service restoration; GitHub Actions performs an actual emulator reboot.
+- Absence of Portal-owned non-loopback sockets at rest.
+- Manifest, APK hash, signing certificate, and source-revision evidence.
 
-### 🔐 Auth Token (Local APIs)
+Evidence is written to `build/headless-emulator` and uploaded by the **Headless Emulator Conformance** workflow.
 
-Mobilerun Portal generates a local auth token for HTTP and WebSocket access.
+## Device setup and local access
 
-- In the app: copy the token from the main screen
-- Via ADB:
-  ```bash
-  adb shell content query --uri content://com.mobilerun.portal/auth_token
-  ```
-
-### 🧩 Local APIs
-
-Mobilerun Portal exposes three local interfaces:
-
-- HTTP socket server (default port 8080)
-- WebSocket server (default port 8081)
-- ContentProvider (ADB commands)
-
-While the accessibility service runs an HTTP or WebSocket server, Portal shows a "Portal local server running" notification. To keep the servers reachable in the background, turn on **Unrestricted Battery** in Portal **Settings** → **Permissions**, or over ADB:
+1. Install the `localUsb` APK.
+2. Enable **Operator Portal** in Android Accessibility settings.
+3. Grant only the optional Android permissions required by the intended tests.
+4. Enable the HTTP and/or WebSocket local server in Portal settings.
+5. Read the generated token through ADB:
 
 ```bash
-adb shell dumpsys deviceidle whitelist +com.mobilerun.portal
-```
-
-See [Local API](docs/local-api.md) for full details and examples.
-See [Deep-link inspection](docs/deep-links.md) to discover manifest declarations or check a URI without opening an app.
-See [Triggers and Events](docs/triggers.md) for trigger management methods, event taxonomy, and payload contracts.
-
-### 📡 WebSocket Events
-
-Mobilerun Portal streams notification events over WebSocket when enabled in Settings.
-
-See the [WebSocket Events documentation](docs/websocket-events.md) for setup, permissions, and event formats.
-See [Triggers and Events](docs/triggers.md) for the complete `EventType` and `TriggerSource` contract.
-
-### 🌐 Reverse Connection (Cloud)
-
-Enable reverse connection to let the device initiate an outbound WebSocket connection to a host (used by Mobilerun Cloud).
-
-See [Reverse Connection](docs/reverse-connection.md) for configuration details and the streaming protocol.
-Saved credentials survive a reboot. To reconnect automatically after a reboot or app update, turn on **Settings > Reconnect After Restart** (off by default).
-Trigger JSON-RPC methods are documented in [Triggers and Events](docs/triggers.md).
-The operator-facing screen-awake watchdog can also be enabled from **Settings** with **Keep Screen Awake**, or over WebSocket with `screen/keepAwake/set` and `screen/keepAwake/status`.
-
-### 📴 Local No-Accessibility Mode
-
-Mobilerun Portal also has an explicit no-accessibility mode for local HTTP and WebSocket hosting. This is separate from the reverse WebSocket headless fallback: reverse control already exposes a small subset when Accessibility is not ready, while local no-accessibility mode starts a foreground `PortalService` so the local servers can run without the AccessibilityService.
-
-In no-accessibility mode, endpoints that do not need Accessibility can respond, but UI tree extraction, gestures, overlay operations, and screenshots still require the AccessibilityService and will fail normally.
-
-```bash
-# Make sure the AccessibilityService is not the owner of the local server ports.
-adb shell settings put secure enabled_accessibility_services ""
-
-# Enable no-accessibility local server mode.
-adb shell content insert --uri content://com.mobilerun.portal/set_no_a11y_mode --bind enabled:b:true
-
-# Enable local HTTP on the default port 8080, or pass a custom port.
-adb shell content insert --uri content://com.mobilerun.portal/toggle_socket_server --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/toggle_socket_server --bind enabled:b:true --bind port:i:8080
-
-# Enable local WebSocket on the default port 8081, or pass a custom port.
-adb shell content insert --uri content://com.mobilerun.portal/toggle_websocket_server --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/toggle_websocket_server --bind enabled:b:true --bind port:i:8081
-
-# Disable no-accessibility mode and stop the foreground PortalService.
-adb shell content insert --uri content://com.mobilerun.portal/set_no_a11y_mode --bind enabled:b:false
-```
-
-### 🧭 Transport Matrix
-
-| Capability | ADB ContentProvider | Local HTTP | Local WebSocket | Reverse WebSocket |
-| --- | --- | --- | --- | --- |
-| Tree/state/version/packages | Yes | Yes | Yes | Yes when Accessibility is ready; headless subset otherwise |
-| Keyboard/overlay/config actions | Yes | Yes | Yes | Yes when Accessibility is ready |
-| Clipboard get/set | Yes | Yes | Yes | Yes when Mobilerun Keyboard is available |
-| Screenshot | No direct endpoint | Yes | Yes | Yes when Accessibility is ready |
-| Deep-link discovery / resolution | Query | POST | Yes | Yes, including headless mode |
-| SMS (`sms/*`) | Query + `sms/send` insert | POST | Yes | Yes, including headless mode |
-| APK install | No | No | Yes | Yes |
-| WebRTC streaming + signaling | No | No | No | Yes |
-| `files/*` | No | Yes on Android 11+ | Yes on Android 11+ | Yes on Android 11+ |
-
-Android 8 support is a compatibility tier. Core control, screenshots, and reverse streaming are supported on API 26+, but file operations remain Android 11+ only in the current build.
-
-### 💻 ADB Commands (ContentProvider)
-
-All commands use the ContentProvider authority `content://com.mobilerun.portal/`.
-
-#### Query Commands (Reading Data)
-
-```bash
-# Test connection (ping)
-adb shell content query --uri content://com.mobilerun.portal/ping
-
-# Get app version
-adb shell content query --uri content://com.mobilerun.portal/version
-
-# Get accessibility tree as JSON (visible elements with overlay indices)
-adb shell content query --uri content://com.mobilerun.portal/a11y_tree
-
-# Get full accessibility tree with ALL properties (complete node info)
-adb shell content query --uri content://com.mobilerun.portal/a11y_tree_full
-
-# Get full tree without filtering small elements (< 1% visibility)
-adb shell content query --uri 'content://com.mobilerun.portal/a11y_tree_full?filter=false'
-
-# Get phone state as JSON (current app, focused element, keyboard visibility)
-adb shell content query --uri content://com.mobilerun.portal/phone_state
-
-# Get combined state (accessibility tree + phone state)
-adb shell content query --uri content://com.mobilerun.portal/state
-
-# Get full combined state (full tree + phone state + device context)
-adb shell content query --uri content://com.mobilerun.portal/state_full
-
-# Get full state without filtering
-adb shell content query --uri 'content://com.mobilerun.portal/state_full?filter=false'
-
-# Get list of installed launchable apps
-adb shell content query --uri content://com.mobilerun.portal/packages
-
-# Get local auth token for HTTP/WS access
 adb shell content query --uri content://com.mobilerun.portal/auth_token
-
-# Get clipboard text (requires Mobilerun Keyboard to be selected)
-adb shell content query --uri content://com.mobilerun.portal/clipboard/get
-
-# Get keep-screen-awake watchdog status
-adb shell content query --uri content://com.mobilerun.portal/screen_keep_awake_status
-
-# Get the max number of concurrent stream viewers (limit, min, max)
-adb shell content query --uri content://com.mobilerun.portal/stream_session_limit
-
-# Get the reconnect-after-restart setting
-adb shell content query --uri content://com.mobilerun.portal/cloud/reconnect_after_restart
 ```
 
-#### Insert Commands (Actions & Configuration)
+6. Forward the local ports from the host:
 
 ```bash
-# Keyboard text input (base64 encoded, clears field first by default)
-adb shell content insert --uri content://com.mobilerun.portal/keyboard/input --bind base64_text:s:"SGVsbG8gV29ybGQ="
-
-# Keyboard text input without clearing the field first
-adb shell content insert --uri content://com.mobilerun.portal/keyboard/input --bind base64_text:s:"SGVsbG8=" --bind clear:b:false
-
-# Clear text in focused input field
-adb shell content insert --uri content://com.mobilerun.portal/keyboard/clear
-
-# Send key event via keyboard (e.g., Enter key = 66, Backspace = 67)
-adb shell content insert --uri content://com.mobilerun.portal/keyboard/key --bind key_code:i:66
-
-# Set clipboard text
-adb shell content insert --uri content://com.mobilerun.portal/clipboard/set --bind text:s:"Hello World"
-adb shell content insert --uri content://com.mobilerun.portal/clipboard/set --bind text_base64:s:"SGVsbG8gV29ybGQ="
-
-# Set overlay vertical offset (in pixels)
-adb shell content insert --uri content://com.mobilerun.portal/overlay_offset --bind offset:i:100
-
-# Toggle overlay visibility (show/hide)
-adb shell content insert --uri content://com.mobilerun.portal/overlay_visible --bind visible:b:true
-adb shell content insert --uri content://com.mobilerun.portal/overlay_visible --bind visible:b:false
-
-# Configure REST API socket server port (default: 8080)
-adb shell content insert --uri content://com.mobilerun.portal/socket_port --bind port:i:8090
-
-# Enable/disable local HTTP socket server (default port: 8080)
-adb shell content insert --uri content://com.mobilerun.portal/toggle_socket_server --bind enabled:b:true --bind port:i:8080
-adb shell content insert --uri content://com.mobilerun.portal/toggle_socket_server --bind enabled:b:false
-
-# Enable/disable local WebSocket server (default port: 8081)
-adb shell content insert --uri content://com.mobilerun.portal/toggle_websocket_server --bind enabled:b:true --bind port:i:8081
-adb shell content insert --uri content://com.mobilerun.portal/toggle_websocket_server --bind enabled:b:false
-
-# Enable/disable the SMS gateway (default: off)
-adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/sms/gateway --bind enabled:b:false
-
-# Enable/disable explicit no-accessibility local server mode
-adb shell content insert --uri content://com.mobilerun.portal/set_no_a11y_mode --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/set_no_a11y_mode --bind enabled:b:false
-
-# Enable or disable the keep-screen-awake watchdog
-adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep_awake --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/toggle_screen_keep_awake --bind enabled:b:false
-
-# Set the max number of concurrent stream viewers, the main stream included (1-5, default: 3).
-# Applies to new viewers; viewers already connected keep streaming.
-adb shell content insert --uri content://com.mobilerun.portal/stream_session_limit --bind limit:i:4
-
-# Configure reverse connection (host URL + optional token/service key)
-adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind url_base64:s:"d3NzOi8vYXBpLm1vYmlsZXJ1bi5haS92MS9wcm92aWRlcnMvcGVyc29uYWwvam9pbg==" --bind token_base64:s:"WU9VUl9UT0tFTg==" --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/configure_reverse_connection --bind service_key_base64:s:"WU9VUl9LRVk="
-
-# Toggle production mode UI
-adb shell content insert --uri content://com.mobilerun.portal/toggle_production_mode --bind enabled:b:true
-
-# Reconnect to the cloud after a reboot or app update (default: off; needs saved cloud credentials)
-adb shell content insert --uri content://com.mobilerun.portal/cloud/reconnect_after_restart --bind enabled:b:true
-adb shell content insert --uri content://com.mobilerun.portal/cloud/reconnect_after_restart --bind enabled:b:false
+adb forward tcp:8080 tcp:8080
+adb forward tcp:8081 tcp:8081
 ```
 
-#### Common Key Codes
+7. Authenticate every request:
 
-| Key | Code | Key | Code |
-|-----|------|-----|------|
-| Enter | 66 | Backspace | 67 |
-| Tab | 61 | Escape | 111 |
-| Home | 3 | Back | 4 |
-| Up | 19 | Down | 20 |
-| Left | 21 | Right | 22 |
-
-### 📤 Data Output
-Element data is returned in JSON format through the ContentProvider queries. The response includes a status field and the requested data. All responses follow this structure:
-
-```json
-{
-  "status": "success",
-  "result": "..."
-}
+```bash
+curl -H "Authorization: Bearer $PORTAL_TOKEN" http://127.0.0.1:8080/ping
+wscat -c "ws://127.0.0.1:8081/" -H "Authorization: Bearer $PORTAL_TOKEN"
 ```
 
-For error responses:
-```json
-{
-  "status": "error", 
-  "error": "Error message"
-}
-```
+The Android package and ContentProvider authority remain `com.mobilerun.portal` for upgrade compatibility with the inherited application.
 
-## 🔧 Technical Details
-- Minimum Android API level: 26 (Android 8.0) for the core compatibility tier
-- File operations (`files/*`) require Android 11 or newer in the current build
-- Uses Android Accessibility Service API
-- Implements custom drawing overlay using Window Manager
-- Supports multi-window environments
-- Built with Kotlin
+Full protocol references:
 
+- [Local HTTP, WebSocket, and ContentProvider API](docs/local-api.md)
+- [WebSocket events](docs/websocket-events.md)
+- [Triggers and event contracts](docs/triggers.md)
+- [Deep-link inspection](docs/deep-links.md)
 
-## 🔄 Continuous Integration
+## Release signing
 
-This project uses GitHub Actions for automated building and releasing.
+Tag releases build the signed `localUsbRelease` APK. Configure these GitHub Actions repository secrets:
 
-### 📦 Automated Builds
+- `OPERATOR_PORTAL_KEYSTORE_BASE64`
+- `OPERATOR_PORTAL_KEYSTORE_PASSWORD`
+- `OPERATOR_PORTAL_KEY_ALIAS`
+- `OPERATOR_PORTAL_KEY_PASSWORD`
 
-Every push to the main branch or pull request will trigger the build workflow that:
-- Builds the Android app
-- Creates the APK
-- Uploads the APK as an artifact in the GitHub Actions run
+The alias is `operator-portal`. Never commit the keystore or secret values. The local signing directory is explicitly ignored by Git; back up the JKS and passwords securely and separately. Losing either makes future APK upgrades with the same application identity impossible.
 
-Tag releases (`v*`) build a single signed release APK using the
-`DROIDRUN_KEYSTORE_*` GitHub Actions secrets. The published release asset is
-named `com.mobilerun.portal-<version>.apk`.
+Release evidence should retain:
+
+- Source commit SHA.
+- Dependency and toolchain versions.
+- APK SHA-256.
+- Signing certificate SHA-256 fingerprint.
+- Merged manifest and permission/component audit.
+- Headless conformance logs and screenshots.
+
+## Security model and residual risks
+
+Physical USB authorization, Android's package sandbox, the generated local token, and loopback-only sockets form the primary control boundary. The build minimizes Portal-owned outbound behavior, but Android and retained local capabilities remain powerful.
+
+Real hardware is still required to validate:
+
+- USB authorization and host/device reconnect behavior.
+- Pixel and OEM boot, package-upgrade, battery, freezer, and foreground-service policies.
+- Reachability through physical Wi-Fi interfaces.
+- Telephony, SMS, contacts, and real location providers.
+- Microphone, playback capture, MediaProjection consent, and WebRTC quality/latency.
+- Permission revocation and dedicated-device policy behavior.
+
+Do not treat emulator or Redroid results as proof of those hardware properties.
+
+## Upstream synchronization
+
+This repository is a security-focused fork. To sync upstream safely:
+
+1. Fetch the upstream Portal changes into a dedicated branch.
+2. Review new permissions, exported components, endpoints, dependencies, receivers/services, storage, and network flows against [the audit ledger](docs/local-usb-security-audit.md).
+3. Merge or rebase the upstream changes without weakening the `localUsb` flavor boundary.
+4. Run `./scripts/verify_local_usb.sh` and the full headless conformance suite.
+5. Re-run physical-device acceptance before releasing.
+
+Do not remove inherited code merely because it supports an excluded entry point: first trace shared dependencies and prove preserved local behavior remains intact.
+
+## License and upstream attribution
+
+Operator Portal is derived from the Mobilerun Portal project. Upstream attribution, inherited protocol documentation, and source history are retained; upstream branding and cloud behavior are not the product focus of this fork.
+
+This repository's [LICENSE](LICENSE) is **GNU Affero General Public License v3 or later (AGPL-3.0-or-later)**. Distributing a modified APK requires providing the corresponding source and license notices under that license. Network interaction with a modified version may also trigger the AGPL source-offer obligations. Review the license itself for the authoritative terms.
