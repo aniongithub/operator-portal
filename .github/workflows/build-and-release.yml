@@ -58,9 +58,9 @@ jobs:
 
       - name: Build with Gradle
         env:
-          DROIDRUN_KEYSTORE_PASSWORD: ${{ secrets.DROIDRUN_KEYSTORE_PASSWORD }}
-          DROIDRUN_KEYSTORE_KEY_ALIAS: ${{ secrets.DROIDRUN_KEYSTORE_KEY_ALIAS }}
-          DROIDRUN_KEYSTORE_KEY_PASSWORD: ${{ secrets.DROIDRUN_KEYSTORE_KEY_PASSWORD }}
+          OPERATOR_PORTAL_KEYSTORE_PASSWORD: ${{ secrets.OPERATOR_PORTAL_KEYSTORE_PASSWORD }}
+          OPERATOR_PORTAL_KEY_ALIAS: ${{ secrets.OPERATOR_PORTAL_KEY_ALIAS }}
+          OPERATOR_PORTAL_KEY_PASSWORD: ${{ secrets.OPERATOR_PORTAL_KEY_PASSWORD }}
         run: |
           VERSION_NAME="${{ steps.version.outputs.VERSION_NAME }}"
           VERSION_CODE="${{ steps.version.outputs.VERSION_CODE }}"
