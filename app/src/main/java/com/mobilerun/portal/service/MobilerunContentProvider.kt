@@ -7,6 +7,9 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.UriMatcher
 import android.database.Cursor
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
 import android.content.pm.PackageManager
 import android.database.MatrixCursor
 import android.net.Uri
@@ -37,6 +40,7 @@ import com.mobilerun.portal.triggers.TriggerApiResult
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.io.FileNotFoundException
 
 internal fun handleKeepScreenAwakeInsert(
     providerContext: Context,
@@ -1201,5 +1205,32 @@ class MobilerunContentProvider : ContentProvider() {
         return 0
     }
 
-    override fun getType(uri: Uri): String? = null
+    override fun getType(uri: Uri): String? {
+        enforceAuthorizedCaller()
+        return null
+    }
+
+    override fun bulkInsert(uri: Uri, values: Array<out ContentValues>): Int {
+        enforceAuthorizedCaller()
+        return super.bulkInsert(uri, values)
+    }
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        enforceAuthorizedCaller()
+        return super.call(method, arg, extras)
+    }
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        enforceAuthorizedCaller()
+        throw FileNotFoundException("No file endpoint: $uri")
+    }
+
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+        signal: CancellationSignal?,
+    ): ParcelFileDescriptor {
+        enforceAuthorizedCaller()
+        throw FileNotFoundException("No file endpoint: $uri")
+    }
 }

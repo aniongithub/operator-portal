@@ -1,0 +1,42 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.mobilerun.portal.providerprobe"
+4    android:versionCode="1"
+5    android:versionName="1" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="30"
+9        android:targetSdkVersion="34" />
+10
+11    <queries>
+11-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:3:5-5:15
+12        <package android:name="com.mobilerun.portal" />
+12-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:4:9-56
+12-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:4:18-53
+13    </queries>
+14
+15    <permission
+15-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:22:5-24:47
+16        android:name="com.mobilerun.portal.providerprobe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+16-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:23:9-81
+17        android:protectionLevel="signature" />
+17-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:24:9-44
+18
+19    <uses-permission android:name="com.mobilerun.portal.providerprobe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+19-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:26:5-97
+19-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:26:22-94
+20
+21    <application
+21-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:6:5-9:38
+22        android:allowBackup="false"
+22-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:7:9-36
+23        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+23-->[androidx.core:core:1.10.1] /home/vscode/.gradle-cache/caches/8.13/transforms/58502cc52339d29c5498d0c7861e55af/transformed/core-1.10.1/AndroidManifest.xml:28:18-86
+24        android:debuggable="true"
+25        android:extractNativeLibs="false"
+26        android:label="Portal Provider Probe"
+26-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:8:9-46
+27        android:supportsRtl="true" />
+27-->/workspaces/aniongithub-ubiquitous-journey/provider-probe/src/main/AndroidManifest.xml:9:9-35
+28
+29</manifest>

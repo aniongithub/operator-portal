@@ -44,6 +44,7 @@ adb shell am instrument -w \
   "${package}.test/androidx.test.runner.AndroidJUnitRunner" \
   | tee "${artifacts}/instrumentation.txt"
 grep -q '^OK (' "${artifacts}/instrumentation.txt"
+./scripts/run_provider_security_probe.sh
 
 adb shell settings delete secure enabled_accessibility_services || true
 adb shell settings put secure accessibility_enabled 0 || true
