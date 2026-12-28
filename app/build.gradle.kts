@@ -55,10 +55,10 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("DROIDRUN_KEYSTORE_PATH") ?: "/dev/null")
-            storePassword = System.getenv("DROIDRUN_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("DROIDRUN_KEYSTORE_KEY_ALIAS")
-            keyPassword = System.getenv("DROIDRUN_KEYSTORE_KEY_PASSWORD")
+            storeFile = file(System.getenv("OPERATOR_PORTAL_KEYSTORE_PATH") ?: "/dev/null")
+            storePassword = System.getenv("OPERATOR_PORTAL_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("OPERATOR_PORTAL_KEY_ALIAS")
+            keyPassword = System.getenv("OPERATOR_PORTAL_KEY_PASSWORD")
         }
     }
 
