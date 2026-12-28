@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+./scripts/test_package_uid.sh
+
 ./gradlew testLocalUsbDebugUnitTest lintLocalUsbDebug assembleLocalUsbDebug --no-daemon
 ./gradlew :provider-probe:assembleDebug :provider-probe:assembleDebugAndroidTest --no-daemon
 
